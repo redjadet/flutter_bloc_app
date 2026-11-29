@@ -4,6 +4,7 @@ library;
 import 'package:app_shared_flutter/app_shared_flutter.dart';
 import 'package:flutter_bloc_app/app/app_scope.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,20 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockDecodedMessageHandler<Object?>(SystemChannels.system, (
+          message,
+        ) async {
+          // fontsChange schedules transient frame callbacks on Flutter 3.47+ that can
+          // outrace web bootstrap smoke teardown (see check_flutter_layout_overflows).
+          return null;
+        });
     await test_helpers.setupHiveForTesting();
+  });
+
+  tearDownAll(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockDecodedMessageHandler<Object?>(SystemChannels.system, null);
   });
 
   void installLogObserver() {
