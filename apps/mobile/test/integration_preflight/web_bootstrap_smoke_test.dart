@@ -4,6 +4,7 @@ library;
 import 'package:app_shared_flutter/app_shared_flutter.dart';
 import 'package:flutter_bloc_app/app/app_scope.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,20 +19,23 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockDecodedMessageHandler<Object?>(SystemChannels.system, (
-          message,
-        ) async {
-          // fontsChange schedules transient frame callbacks on Flutter 3.47+ that can
-          // outrace web bootstrap smoke teardown (see check_flutter_layout_overflows).
-          return null;
-        });
     await test_helpers.setupHiveForTesting();
   });
 
-  tearDownAll(() {
+  setUp(() {
+    // fontsChange is platform→framework. Outbound mocks do not intercept it.
+    // These smoke cases do not assert on other system-channel events.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockDecodedMessageHandler<Object?>(SystemChannels.system, null);
+        .setMessageHandler(SystemChannels.system.name, (
+          ByteData? message,
+        ) async {
+          return null;
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMessageHandler(SystemChannels.system.name, null);
   });
 
   void installLogObserver() {
@@ -71,6 +75,10 @@ void main() {
       // relayout can otherwise trip "animation still running" after dispose).
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
+      final SchedulerBinding scheduler = SchedulerBinding.instance;
+      for (var i = 0; i < 30 && scheduler.transientCallbackCount > 0; i++) {
+        await tester.pump();
+      }
       await postTestCleanupPumps(tester);
     }
   }
