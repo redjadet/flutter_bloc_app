@@ -6,7 +6,6 @@ import 'package:flutter_bloc_app/app/app_scope.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,21 +24,12 @@ void main() {
 
   setUp(() {
     // fontsChange is platform→framework. Outbound mocks do not intercept it.
+    // These smoke cases do not assert on other system-channel events.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMessageHandler(SystemChannels.system.name, (
           ByteData? message,
         ) async {
-          final Object? decoded = SystemChannels.system.codec.decodeMessage(
-            message,
-          );
-          if (decoded is Map<String, dynamic> &&
-              decoded['type'] == 'fontsChange') {
-            return SystemChannels.system.codec.encodeMessage(null);
-          }
-          if (decoded != null) {
-            await WidgetsBinding.instance.handleSystemMessage(decoded);
-          }
-          return SystemChannels.system.codec.encodeMessage(null);
+          return null;
         });
   });
 
