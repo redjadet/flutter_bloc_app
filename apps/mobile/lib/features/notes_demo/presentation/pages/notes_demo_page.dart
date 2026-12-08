@@ -1,11 +1,11 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_bloc_app/app/extensions/build_context_l10n.dart';
 import 'package:flutter_bloc_app/features/notes_demo/domain/note.dart';
 import 'package:flutter_bloc_app/features/notes_demo/presentation/cubit/notes_cubit.dart';
 import 'package:flutter_bloc_app/features/notes_demo/presentation/cubit/notes_state.dart';
 import 'package:flutter_bloc_app/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class const NotesDemoPage({super.key}) extends StatelessWidget {
   Future<void> _openEditor(BuildContext context, {Note? existing}) async {
