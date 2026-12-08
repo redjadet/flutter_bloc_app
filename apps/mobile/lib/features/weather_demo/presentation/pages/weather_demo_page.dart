@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_bloc_app/app/extensions/build_context_l10n.dart';
 import 'package:flutter_bloc_app/features/weather_demo/domain/weather_snapshot.dart';
 import 'package:flutter_bloc_app/features/weather_demo/presentation/cubit/weather_cubit.dart';
 import 'package:flutter_bloc_app/features/weather_demo/presentation/cubit/weather_state.dart';
 import 'package:flutter_bloc_app/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 class const WeatherDemoPage({super.key}) extends StatefulWidget {
   @override

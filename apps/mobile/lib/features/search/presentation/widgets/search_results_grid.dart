@@ -1,6 +1,5 @@
 import 'package:design_system/responsive.dart';
 import 'package:fancy_shimmer_image/fancy_shimmer_image.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc_app/features/search/domain/search_result.dart';
 import 'package:material_ui/material_ui.dart';
 

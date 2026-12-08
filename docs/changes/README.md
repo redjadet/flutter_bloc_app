@@ -7,6 +7,8 @@ that.
 
 ## Index
 
+- [`2026-12-08_flutter_3_50_2_pin.md`](2026-12-08_flutter_3_50_2_pin.md): Pin Flutter `3.47.9` → `3.50.2` and Dart `3.13.7` → `3.14.2`; CI/docs/README sinks synced from SDK.
+- [`2026-12-08_flutter_3502_preupgrade_analyzer_infos.md`](2026-12-08_flutter_3502_preupgrade_analyzer_infos.md): Clear Flutter 3.50.2 analyzer infos (material_ui / unused rendering / closure type) before pin bump.
 - [`2026-11-06_carrier_line_demo_archive_swap.md`](2026-11-06_carrier_line_demo_archive_swap.md): ADR-0005 Archive swap — retire `weather_demo`, add Depth `carrier_line_demo` (local activity + simulated connection + status cards).
 - [`2026-11-06_flutter_3_47_9_pin.md`](2026-11-06_flutter_3_47_9_pin.md): Pin Flutter `3.47.7` → `3.47.9` and Dart `3.13.5` → `3.13.7`; CI/docs/README sinks synced from SDK.
 - [`2026-11-05_adr_agent_retrieval.md`](2026-11-05_adr_agent_retrieval.md): Wire existing ADRs into agent/reviewer context — retrieve before boundary/SDK changes; flag ADR conflicts; supersede instead of silent optimize (maps “code persisted, reasoning didn’t” gap).
