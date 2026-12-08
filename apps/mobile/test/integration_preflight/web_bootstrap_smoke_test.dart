@@ -5,7 +5,6 @@ import 'package:app_shared_flutter/app_shared_flutter.dart';
 import 'package:flutter_bloc_app/app/app_scope.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,23 +18,9 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    // Inbound fontsChange is swallowed process-wide in flutter_test_config.dart.
+    // Do not clear SystemChannels.system between cases — that reopens the race.
     await test_helpers.setupHiveForTesting();
-  });
-
-  setUp(() {
-    // fontsChange is platform→framework. Outbound mocks do not intercept it.
-    // These smoke cases do not assert on other system-channel events.
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMessageHandler(SystemChannels.system.name, (
-          ByteData? message,
-        ) async {
-          return null;
-        });
-  });
-
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMessageHandler(SystemChannels.system.name, null);
   });
 
   void installLogObserver() {
