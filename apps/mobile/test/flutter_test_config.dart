@@ -20,11 +20,11 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Flutter 3.47+ delivers inbound flutter/system fontsChange into
   // PaintingBinding, which schedules RelayoutWhenSystemFontsChangeMixin frame
   // callbacks. Those callbacks race widget-tree dispose in CI (especially the
-  // Sunday weekly upgrade lane / check_flutter_layout_overflows). Replace the
-  // channel handler early for the whole test process so fontsChange never
-  // reaches PaintingBinding. Widget tests here do not rely on other inbound
-  // flutter/system messages; handleSystemMessage is protected so we cannot
-  // selectively forward.
+  // Sunday weekly upgrade lane / check_flutter_layout_overflows; also memory_leak
+  // smoke). Replace the channel handler early for the whole test process so
+  // fontsChange never reaches PaintingBinding. Widget tests here do not rely on
+  // other inbound flutter/system messages; handleSystemMessage is protected so
+  // we cannot selectively forward.
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMessageHandler(SystemChannels.system.name, (ByteData? message) async {
         return null;
