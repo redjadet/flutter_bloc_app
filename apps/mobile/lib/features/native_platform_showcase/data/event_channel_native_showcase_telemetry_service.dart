@@ -23,7 +23,7 @@ class EventChannelNativeShowcaseTelemetryService
     events,
   }) : _events =
            events ??
-           ((NativeShowcaseTelemetryStreamConfig config) =>
+           ((config) =>
                const EventChannel(kNativeShowcaseTelemetryChannel)
                    .receiveBroadcastStream(config.toChannelArguments()));
 

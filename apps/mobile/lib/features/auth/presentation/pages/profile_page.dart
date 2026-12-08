@@ -1,5 +1,7 @@
 // coverage:ignore-file - integrates tightly with FirebaseUI widgets.
 import 'package:firebase_ui_auth/firebase_ui_auth.dart';
+// FirebaseUI ProfileScreen.appBar requires the SDK AppBar type.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
 import 'package:flutter_bloc_app/app/extensions/build_context_l10n.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
