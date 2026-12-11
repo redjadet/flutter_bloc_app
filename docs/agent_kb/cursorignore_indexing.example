@@ -1,0 +1,41 @@
+# Optional lines to merge into your local .cursorignore (gitignored).
+# Cursor already respects .gitignore; these lines trim indexing for TRACKED
+# generated files, large assets, vendored code, and lockfiles, plus local
+# caches worth excluding explicitly. Source code stays indexed.
+# Pair with agent_kb/cursorignore_secrets.example for secret-path lines.
+# Owner: docs/ai/agent_customization_layers.md
+
+# Generated Dart (tracked): regenerate with build_runner / flutter gen-l10n
+**/*.freezed.dart
+**/*.g.dart
+**/*.gr.dart
+**/*.mocks.dart
+apps/mobile/lib/l10n/app_localizations*.dart
+
+# Large design / media assets (tracked)
+apps/mobile/assets/figma/
+apps/mobile/assets/screenshots/
+**/*.mp4
+
+# Vendored upstream packages and historical notes
+third_party/pub/
+docs/changes/
+
+# Lockfiles (dependency truth lives in pubspec.yaml / package.json / Gemfile)
+**/pubspec.lock
+**/package-lock.json
+**/Podfile.lock
+**/Package.resolved
+Gemfile.lock
+**/Cargo.lock
+
+# Local caches and build outputs (also gitignored; explicit for clarity)
+**/.dart_tool/
+**/build/
+**/Pods/
+**/DerivedData/
+**/node_modules/
+**/.gradle/
+**/coverage/
+**/target/
+.repomix/
