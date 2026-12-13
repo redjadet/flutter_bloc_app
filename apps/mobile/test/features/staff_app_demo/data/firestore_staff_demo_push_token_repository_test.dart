@@ -9,6 +9,8 @@ import 'package:flutter_bloc_app/features/staff_app_demo/domain/staff_demo_push_
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/firebase_messaging_legacy_mock.dart';
+
 class _MockFirebaseMessaging extends Mock implements FirebaseMessaging {}
 
 class _MockFirebaseFirestore extends Mock implements FirebaseFirestore {}
@@ -88,7 +90,7 @@ void main() {
             StaffDemoPushTokenSkipReason.permissionDenied,
           ),
         );
-        verifyNever(() => messaging.getToken());
+        verifyFirebaseMessagingGetTokenNeverCalled(messaging);
       },
     );
 
@@ -107,15 +109,17 @@ void main() {
           StaffDemoPushTokenSkipReason.permissionDenied,
         ),
       );
-      verifyNever(() => messaging.getToken());
+      verifyFirebaseMessagingGetTokenNeverCalled(messaging);
     });
 
     test(
       'returns Skipped(apnsTokenNotSet) when getToken reports APNs not ready',
       () async {
         stubAuthorizedPermission();
-        when(() => messaging.getToken())
-            .thenThrow(Exception('[firebase_messaging/apns-token-not-set]'));
+        stubFirebaseMessagingGetTokenThrows(
+          messaging,
+          Exception('[firebase_messaging/apns-token-not-set]'),
+        );
 
         final StaffDemoPushTokenResult result = await register();
 
@@ -132,7 +136,7 @@ void main() {
 
     test('returns Skipped(emptyFcmToken) when getToken returns null', () async {
       stubAuthorizedPermission();
-      when(() => messaging.getToken()).thenAnswer((_) async => null);
+      stubFirebaseMessagingGetToken(messaging, () async => null);
 
       final StaffDemoPushTokenResult result = await register();
 
@@ -150,7 +154,7 @@ void main() {
       'returns Skipped(emptyFcmToken) when getToken returns empty string',
       () async {
         stubAuthorizedPermission();
-        when(() => messaging.getToken()).thenAnswer((_) async => '');
+        stubFirebaseMessagingGetToken(messaging, () async => '');
 
         final StaffDemoPushTokenResult result = await register();
 
@@ -167,8 +171,10 @@ void main() {
 
     test('returns Failed when getToken throws a non-APNs exception', () async {
       stubAuthorizedPermission();
-      when(() => messaging.getToken())
-          .thenThrow(Exception('messaging unavailable'));
+      stubFirebaseMessagingGetTokenThrows(
+        messaging,
+        Exception('messaging unavailable'),
+      );
 
       final StaffDemoPushTokenResult result = await register();
 
@@ -190,7 +196,7 @@ void main() {
 
     test('returns Failed when Firestore set throws', () async {
       stubAuthorizedPermission();
-      when(() => messaging.getToken()).thenAnswer((_) async => 'fcm-token');
+      stubFirebaseMessagingGetToken(messaging, () async => 'fcm-token');
       when(() => messaging.getAPNSToken()).thenAnswer((_) async => 'apns');
       stubFirestoreSet(
         onSet: () async {
@@ -214,7 +220,7 @@ void main() {
       'returns Registered when token write succeeds (with APNs token)',
       () async {
         stubAuthorizedPermission();
-        when(() => messaging.getToken()).thenAnswer((_) async => 'fcm-token');
+        stubFirebaseMessagingGetToken(messaging, () async => 'fcm-token');
         when(() => messaging.getAPNSToken()).thenAnswer((_) async => 'apns');
         stubFirestoreSet(onSet: () async {});
 
@@ -235,7 +241,7 @@ void main() {
       'returns Registered(hasApnsToken: false) when getAPNSToken throws',
       () async {
         stubAuthorizedPermission();
-        when(() => messaging.getToken()).thenAnswer((_) async => 'fcm-token');
+        stubFirebaseMessagingGetToken(messaging, () async => 'fcm-token');
         when(() => messaging.getAPNSToken())
             .thenThrow(Exception('apns unavailable'));
         stubFirestoreSet(onSet: () async {});

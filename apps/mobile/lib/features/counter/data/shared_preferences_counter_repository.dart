@@ -24,7 +24,7 @@ class SharedPreferencesCounterRepository implements CounterRepository {
   Future<void>? _pendingInitialNotification;
 
   Future<SharedPreferences> _preferences() => _preferencesInstance != null
-      ? Future.value(_preferencesInstance)
+      ? Future.syncValue(_preferencesInstance)
       : SharedPreferences.getInstance();
 
   @override

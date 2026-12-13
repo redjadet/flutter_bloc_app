@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc_app/features/fcm_demo/data/firebase_messaging_repository.dart';
+
+import '../../../helpers/firebase_messaging_legacy_mock.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:utilities/utilities.dart';
@@ -48,14 +51,16 @@ void main() {
       openedController = StreamController<RemoteMessage>.broadcast();
       tokenRefreshController = StreamController<String>.broadcast();
 
-      when(() => messaging.onTokenRefresh)
-          .thenAnswer((_) => tokenRefreshController.stream);
+      stubFirebaseMessagingOnTokenRefresh(
+        messaging,
+        () => tokenRefreshController.stream,
+      );
       when(
         () => messaging.getNotificationSettings(),
       ).thenAnswer((_) async => _settings(AuthorizationStatus.notDetermined));
       when(() => messaging.requestPermission())
           .thenAnswer((_) async => _settings(AuthorizationStatus.authorized));
-      when(() => messaging.getToken()).thenAnswer((_) async => 'fcm-token');
+      stubFirebaseMessagingGetToken(messaging, () async => 'fcm-token');
       when(() => messaging.getAPNSToken()).thenAnswer((_) async => 'apns');
       when(() => messaging.getInitialMessage()).thenAnswer((_) async => null);
 
@@ -117,7 +122,10 @@ void main() {
     });
 
     test('getToken returns null when firebase throws', () async {
-      when(() => messaging.getToken()).thenThrow(Exception('token failure'));
+      stubFirebaseMessagingGetTokenThrows(
+        messaging,
+        Exception('token failure'),
+      );
 
       final token = await repository.getToken();
 
