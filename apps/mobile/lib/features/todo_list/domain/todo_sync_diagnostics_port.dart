@@ -8,7 +8,7 @@ abstract class TodoSyncDiagnosticsPort {
 mixin TodoSyncDiagnosticsNoPendingSync implements TodoSyncDiagnosticsPort {
   @override
   Future<int> pendingSyncOperationCount({DateTime? now}) =>
-      Future<int>.value(0);
+      Future<int>.syncValue(0);
 }
 
 /// Compatibility alias for existing test fakes (`with TodoRepositoryNoPendingSync`).
@@ -16,7 +16,7 @@ mixin TodoSyncDiagnosticsNoPendingSync implements TodoSyncDiagnosticsPort {
 mixin TodoRepositoryNoPendingSync implements TodoSyncDiagnosticsPort {
   @override
   Future<int> pendingSyncOperationCount({DateTime? now}) =>
-      Future<int>.value(0);
+      Future<int>.syncValue(0);
 }
 
 /// Standalone no-op port for tests / non-offline DI bindings.

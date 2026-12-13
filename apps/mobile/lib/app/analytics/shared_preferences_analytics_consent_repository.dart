@@ -18,7 +18,7 @@ class SharedPreferencesAnalyticsConsentRepository
   Stream<bool> get changes => _changesController.stream;
 
   Future<SharedPreferences> _preferences() => _preferencesInstance != null
-      ? Future<SharedPreferences>.value(_preferencesInstance)
+      ? Future<SharedPreferences>.syncValue(_preferencesInstance)
       : SharedPreferences.getInstance();
 
   @override

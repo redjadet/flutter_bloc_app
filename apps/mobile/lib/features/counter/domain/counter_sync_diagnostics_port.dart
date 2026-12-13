@@ -14,12 +14,12 @@ mixin CounterSyncDiagnosticsNoPendingSync
     implements CounterSyncDiagnosticsPort {
   @override
   Future<int> pendingSyncOperationCount({DateTime? now}) =>
-      Future<int>.value(0);
+      Future<int>.syncValue(0);
 
   @override
   Future<List<CounterSyncQueueEntry>> pendingSyncQueueEntries({
     DateTime? now,
-  }) => Future<List<CounterSyncQueueEntry>>.value(
+  }) => Future<List<CounterSyncQueueEntry>>.syncValue(
     const <CounterSyncQueueEntry>[],
   );
 }
@@ -29,12 +29,12 @@ mixin CounterSyncDiagnosticsNoPendingSync
 mixin CounterRepositoryNoPendingSync implements CounterSyncDiagnosticsPort {
   @override
   Future<int> pendingSyncOperationCount({DateTime? now}) =>
-      Future<int>.value(0);
+      Future<int>.syncValue(0);
 
   @override
   Future<List<CounterSyncQueueEntry>> pendingSyncQueueEntries({
     DateTime? now,
-  }) => Future<List<CounterSyncQueueEntry>>.value(
+  }) => Future<List<CounterSyncQueueEntry>>.syncValue(
     const <CounterSyncQueueEntry>[],
   );
 }

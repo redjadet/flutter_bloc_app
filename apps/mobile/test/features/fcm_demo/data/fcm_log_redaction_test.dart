@@ -4,6 +4,9 @@ import 'package:app_shared_flutter/app_shared_flutter.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc_app/features/fcm_demo/data/fcm_log_redaction.dart';
 import 'package:flutter_bloc_app/features/fcm_demo/data/firebase_messaging_repository.dart';
+
+import '../../../helpers/firebase_messaging_legacy_mock.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:utilities/utilities.dart';
@@ -43,8 +46,10 @@ void main() {
     final StreamController<RemoteMessage> foreground =
         StreamController<RemoteMessage>.broadcast();
 
-    when(() => messaging.onTokenRefresh)
-        .thenAnswer((_) => const Stream<String>.empty());
+    stubFirebaseMessagingOnTokenRefresh(
+      messaging,
+      () => const Stream<String>.empty(),
+    );
 
     final FirebaseMessagingRepository repository = FirebaseMessagingRepository(
       messaging: messaging,

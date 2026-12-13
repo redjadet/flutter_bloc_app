@@ -1,6 +1,7 @@
 import 'package:app_shared_flutter/app_shared_flutter.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_bloc_app/features/fcm_demo/data/firebase_messaging_legacy_tokens.dart';
 import 'package:flutter_bloc_app/features/staff_app_demo/domain/staff_demo_push_token_repository.dart';
 import 'package:flutter_bloc_app/features/staff_app_demo/domain/staff_demo_push_token_result.dart';
 
@@ -29,7 +30,7 @@ class FirestoreStaffDemoPushTokenRepository
 
       String? token;
       try {
-        token = await _messaging.getToken();
+        token = await readFirebaseMessagingRegistrationToken(_messaging);
       } on Exception catch (error) {
         // On iOS simulators it is common to see:
         // [firebase_messaging/apns-token-not-set]

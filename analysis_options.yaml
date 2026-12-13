@@ -110,6 +110,9 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    - apps/mobile/lib/features/auth/presentation/firebase_ui_sdk_material.dart
+    - apps/mobile/lib/features/fcm_demo/data/firebase_messaging_legacy_tokens.dart
+    - apps/mobile/test/helpers/firebase_messaging_legacy_mock.dart
 
 # Native analyzer plugin configuration (file_length_lint).
 file_length_lint:

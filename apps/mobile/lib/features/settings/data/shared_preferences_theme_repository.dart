@@ -10,7 +10,7 @@ class SharedPreferencesThemeRepository implements ThemeRepository {
   final SharedPreferences? _preferencesInstance;
 
   Future<SharedPreferences> _preferences() => _preferencesInstance != null
-      ? Future.value(_preferencesInstance)
+      ? Future.syncValue(_preferencesInstance)
       : SharedPreferences.getInstance();
 
   @override

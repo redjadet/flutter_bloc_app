@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_shared_flutter/app_shared_flutter.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc_app/features/fcm_demo/data/fcm_log_redaction.dart';
+import 'package:flutter_bloc_app/features/fcm_demo/data/firebase_messaging_legacy_tokens.dart';
 import 'package:utilities/utilities.dart';
 
 /// Maps FCM [AuthorizationStatus] to domain [FcmPermissionState].
@@ -84,7 +85,7 @@ class FirebaseMessagingRepository implements FcmMessagingService {
   @override
   Future<String?> getToken() async {
     try {
-      return await _messaging.getToken();
+      return await readFirebaseMessagingRegistrationToken(_messaging);
     } on Exception catch (error, stackTrace) {
       AppLogger.error('FCM getToken failed', error, stackTrace);
       return null;
@@ -131,5 +132,6 @@ class FirebaseMessagingRepository implements FcmMessagingService {
   });
 
   @override
-  Stream<String> get tokenRefreshes => _messaging.onTokenRefresh;
+  Stream<String> get tokenRefreshes =>
+      firebaseMessagingRegistrationTokenRefreshes(_messaging);
 }
