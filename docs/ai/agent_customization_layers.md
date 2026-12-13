@@ -78,7 +78,7 @@ in CI (host-specific).
 | --- | --- | --- |
 | Gitignore + `tool/check_tracked_secret_literals.sh` | Prevent committed secrets | CI / checklist |
 | Owner doc [`security_and_secrets.md`](../security_and_secrets.md) | Human + agent policy | Doc gardening |
-| Local `.cursorignore` | Indexing noise + optional secret path exclusion | Local only (gitignored); patterns in [`cursorignore_secrets.example`](../agent_kb/cursorignore_secrets.example) |
+| Local `.cursorignore` | Indexing noise + optional secret path exclusion | Local only (gitignored); patterns in [`cursorignore_indexing.example`](../agent_kb/cursorignore_indexing.example) and [`cursorignore_secrets.example`](../agent_kb/cursorignore_secrets.example) |
 | `beforeReadFile` hook | Block agent file-read tool on sensitive paths | Manual smoke only |
 
 Treat every hook script like application code: small, reviewed, no network, no
