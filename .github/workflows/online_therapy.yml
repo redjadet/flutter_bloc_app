@@ -43,6 +43,8 @@ jobs:
           scratch="$(mktemp -d)"
           trap 'if [ -f "$scratch/data/postmaster.pid" ] && [ -x "$scratch/node_modules/@embedded-postgres/linux-x64/native/bin/pg_ctl" ]; then "$scratch/node_modules/@embedded-postgres/linux-x64/native/bin/pg_ctl" -D "$scratch/data" -m fast -w stop >/dev/null 2>&1 || true; fi; if [ -n "${scratch:-}" ] && [ -d "$scratch" ]; then rm -rf -- "$scratch"; fi' EXIT
           npm install --prefix "$scratch" --ignore-scripts --no-save --registry=https://registry.npmjs.org --no-package-lock --no-fund --no-audit @embedded-postgres/linux-x64@17.12.0-beta.19 pg@8.23.1
+          # Restore bundled library symlinks skipped by --ignore-scripts.
+          node "$scratch/node_modules/@embedded-postgres/linux-x64/scripts/hydrate-symlinks.js"
           export PATH="$scratch/node_modules/@embedded-postgres/linux-x64/native/bin:$PATH"
           initdb -D "$scratch/data" -U postgres --locale=C -E UTF8 --auth-local=trust --auth-host=reject --no-instructions
           pg_ctl -D "$scratch/data" -l "$scratch/postgres.log" -o "-p 54789 -k $scratch -c listen_addresses=''" -w start

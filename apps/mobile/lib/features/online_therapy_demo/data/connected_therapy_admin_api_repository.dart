@@ -8,8 +8,8 @@ final RegExp _uuidPattern = RegExp(
 /// HTTP adapter for [ConnectedTherapyAdminRepository].
 class ConnectedTherapyAdminApiRepository
     implements ConnectedTherapyAdminRepository {
-  /// Binds [api] and captures the current user id.
-  ConnectedTherapyAdminApiRepository(this._api) : _boundUserId = _api.userId;
+  /// Captures the user ID when the repository is created.
+  new(this._api) : _boundUserId = _api.userId;
 
   final ConnectedTherapyApi _api;
   final String? _boundUserId;

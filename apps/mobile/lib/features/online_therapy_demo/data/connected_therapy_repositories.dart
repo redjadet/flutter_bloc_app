@@ -1,12 +1,11 @@
+import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/domain.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/repositories.dart';
-
-import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
 
 part 'connected_therapy_payload.part.dart';
 
 class ConnectedTherapyTherapistRepository implements TherapistRepository {
-  ConnectedTherapyTherapistRepository(this._api) : _boundUserId = _api.userId;
+  new(this._api) : _boundUserId = _api.userId;
 
   final ConnectedTherapyApi _api;
   final String? _boundUserId;
@@ -59,7 +58,7 @@ class ConnectedTherapyTherapistRepository implements TherapistRepository {
     for (final profile in therapists) {
       if (profile.id == therapistId) return profile;
     }
-    throw ConnectedTherapyFailure('malformed_response');
+    throw const ConnectedTherapyFailure('malformed_response');
   }
 
   @override
@@ -80,8 +79,7 @@ class ConnectedTherapyTherapistRepository implements TherapistRepository {
 }
 
 class ConnectedTherapyAppointmentRepository implements AppointmentRepository {
-  ConnectedTherapyAppointmentRepository(this._api, this.newRequestId)
-    : _boundUserId = _api.userId;
+  new(this._api, this.newRequestId) : _boundUserId = _api.userId;
 
   final ConnectedTherapyApi _api;
   final String Function() newRequestId;
@@ -99,7 +97,7 @@ class ConnectedTherapyAppointmentRepository implements AppointmentRepository {
   }) {
     if (slotId == null || slotId.isEmpty) {
       return Future<Appointment>.error(
-        ConnectedTherapyFailure('missing_slot_id'),
+        const ConnectedTherapyFailure('missing_slot_id'),
       );
     }
     try {
@@ -113,7 +111,9 @@ class ConnectedTherapyAppointmentRepository implements AppointmentRepository {
     final future = _book(slotId, key);
     _inFlight[key] = future;
     return future.whenComplete(() {
-      if (identical(_inFlight[key], future)) _inFlight.remove(key);
+      if (identical(_inFlight[key], future)) {
+        final _ = _inFlight.remove(key);
+      }
     });
   }
 
@@ -157,7 +157,7 @@ class ConnectedTherapyAppointmentRepository implements AppointmentRepository {
     );
     _assertBoundIdentity(_boundUserId, _api.userId);
     if (_idFromResponse(posted) != appointmentId) {
-      throw ConnectedTherapyFailure('malformed_response');
+      throw const ConnectedTherapyFailure('malformed_response');
     }
     final appointment = await _reload(appointmentId);
     _assertBoundIdentity(_boundUserId, _api.userId);
@@ -169,7 +169,7 @@ class ConnectedTherapyAppointmentRepository implements AppointmentRepository {
     for (final appointment in appointments) {
       if (appointment.id == appointmentId) return appointment;
     }
-    throw ConnectedTherapyFailure('malformed_response');
+    throw const ConnectedTherapyFailure('malformed_response');
   }
 
   String _bookingKey(String slotId) => '${_boundUserId ?? ''}:$slotId';
@@ -177,9 +177,9 @@ class ConnectedTherapyAppointmentRepository implements AppointmentRepository {
 
 void _assertBoundIdentity(String? bound, String? current) {
   if (bound == null || bound.isEmpty) {
-    throw ConnectedTherapyFailure('not_authenticated');
+    throw const ConnectedTherapyFailure('not_authenticated');
   }
   if (current != bound) {
-    throw ConnectedTherapyFailure('not_authenticated');
+    throw const ConnectedTherapyFailure('not_authenticated');
   }
 }

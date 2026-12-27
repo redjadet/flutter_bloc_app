@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:auth/auth.dart' show AuthUser, RemoteBackendAuthPort;
-import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc_app/app/config/backend_availability.dart';
+import 'package:flutter_bloc_app/app/http/app_dio.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_admin_api_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
@@ -16,39 +16,8 @@ import 'package:uuid/uuid.dart';
 
 const String _therapyApiOrigin = String.fromEnvironment('THERAPY_API_ORIGIN');
 
-const Set<String> _loopbackHosts = <String>{'localhost', '127.0.0.1', '::1'};
-
-Uri? _validatedTherapyOrigin(String raw) {
-  final String value = raw.trim();
-  if (value.isEmpty) {
-    return null;
-  }
-  final Uri? uri = Uri.tryParse(value);
-  if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-    return null;
-  }
-  if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
-    return null;
-  }
-  if (uri.path.isNotEmpty && uri.path != '/') {
-    return null;
-  }
-  final String host = uri.host.toLowerCase();
-  final bool loopback = _loopbackHosts.contains(host);
-  final bool allowed =
-      uri.scheme == 'https' || (uri.scheme == 'http' && loopback);
-  if (!allowed) {
-    return null;
-  }
-  return Uri(
-    scheme: uri.scheme,
-    host: uri.host,
-    port: uri.hasPort ? uri.port : null,
-  );
-}
-
 WidgetBuilder createConnectedTherapyBuilder(RemoteBackendAuthPort auth) {
-  final Uri? origin = _validatedTherapyOrigin(_therapyApiOrigin);
+  final Uri? origin = ConnectedTherapyApi.validatedOrigin(_therapyApiOrigin);
   Stream<AuthUser?>? authChanges;
 
   ({String userId, String accessToken})? readSession() {
@@ -94,7 +63,7 @@ WidgetBuilder createConnectedTherapyBuilder(RemoteBackendAuthPort auth) {
             if (capturedAccountId == null || capturedAccountId.isEmpty) {
               throw StateError('Connected therapy is unavailable');
             }
-            final Dio dio = Dio();
+            final dio = createConnectedTherapySessionDio();
             final ConnectedTherapyApi api = ConnectedTherapyApi(
               dio: dio,
               origin: origin,

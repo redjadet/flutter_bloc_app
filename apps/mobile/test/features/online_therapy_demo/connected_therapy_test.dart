@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_bloc_app/app/http/app_dio.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_repositories.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/domain.dart';
@@ -85,7 +86,7 @@ void main() {
   final token = fixtureRandomness.toRadixString(16);
 
   ConnectedTherapyApi apiFor(_Adapter adapter, String Function() userId) {
-    final dio = Dio()..httpClientAdapter = adapter;
+    final dio = createConnectedTherapySessionDio()..httpClientAdapter = adapter;
     addTearDown(() => dio.close(force: true));
     return ConnectedTherapyApi(
       dio: dio,
@@ -98,6 +99,59 @@ void main() {
       ),
     );
   }
+
+  test('therapy configuration and API enforce the same origin policy', () {
+    final dio = createConnectedTherapySessionDio();
+    addTearDown(() => dio.close(force: true));
+
+    ConnectedTherapyApi connect(String address) => ConnectedTherapyApi(
+      dio: dio,
+      origin: Uri.parse(address),
+      readSession: () => null,
+    );
+
+    for (final address in const [
+      'https://example.test',
+      'http://127.0.0.1:3001',
+      'http://localhost',
+      'http://[::1]',
+    ]) {
+      expect(
+        ConnectedTherapyApi.validatedOrigin(' $address/ '),
+        Uri.parse(address),
+      );
+      connect(address);
+    }
+
+    for (final address in const [
+      '',
+      'http://example.test',
+      'https://user@example.test',
+      'https://example.test?x=1',
+      'https://example.test#frag',
+      'https://example.test/path',
+    ]) {
+      expect(ConnectedTherapyApi.validatedOrigin(address), isNull);
+      expect(() => connect(address), throwsArgumentError);
+    }
+  });
+
+  test('each therapy account owns an independent HTTP client', () async {
+    final first = createConnectedTherapySessionDio();
+    final second = createConnectedTherapySessionDio();
+    addTearDown(() => second.close(force: true));
+    expect(first.httpClientAdapter, isNot(same(second.httpClientAdapter)));
+    first.close(force: true);
+    second.httpClientAdapter = _Adapter(
+      (call) => (200, {'id': _other, 'role': 'client'}),
+    );
+    final api = ConnectedTherapyApi(
+      dio: second,
+      origin: origin,
+      readSession: () => (userId: _other, accessToken: token),
+    );
+    expect(await api.currentRole(), TherapyRole.client);
+  });
 
   Future<Appointment> create(ConnectedTherapyAppointmentRepository repo) {
     return repo.createAppointment(
@@ -233,4 +287,210 @@ void main() {
       expect(created.id, _appt);
     },
   );
+
+  test(
+    'concurrent 503 POST coalesces then retries with the same Idempotency-Key',
+    () async {
+      var posts = 0;
+      final adapter = _Adapter((call) {
+        if (call.method == 'POST' && call.uri.path.endsWith('/appointments')) {
+          posts++;
+          if (posts == 1) return (503, {'code': 'upstream_unavailable'});
+          return (200, <String, Object?>{'id': _appt});
+        }
+        if (call.method == 'GET' && call.uri.path.endsWith('/appointments')) {
+          return (200, [_row()]);
+        }
+        return (404, {'code': 'missing'});
+      });
+      final ids = [_reqA, _reqB];
+      var index = 0;
+      final repo = ConnectedTherapyAppointmentRepository(
+        apiFor(adapter, () => _client),
+        () => ids[index++],
+      );
+
+      final unavailable = throwsA(
+        isA<ConnectedTherapyFailure>().having(
+          (failure) => failure.code,
+          'code',
+          'upstream_unavailable',
+        ),
+      );
+      await Future.wait<void>([
+        expectLater(create(repo), unavailable),
+        expectLater(create(repo), unavailable),
+      ]);
+      expect(posts, 1);
+
+      final created = await create(repo);
+      final sentKeys = adapter.calls
+          .where((call) => call.method == 'POST')
+          .map((call) => _idem(call.headers));
+      expect(sentKeys, [_reqA, _reqA]);
+      expect(created.id, _appt);
+    },
+  );
+
+  const profile = {
+    'id': _therapist,
+    'user_id': _therapist,
+    'title': 'Anxiety Coach',
+    'specialties': ['CBT', 'Anxiety'],
+    'languages': ['en', 'de'],
+    'bio': 'Trauma informed sessions',
+    'rating': 4,
+    'is_verified': true,
+  };
+
+  final malformed = throwsA(
+    isA<ConnectedTherapyFailure>().having(
+      (failure) => failure.code,
+      'code',
+      'malformed_response',
+    ),
+  );
+
+  test('directory maps profiles and filters without regard to case', () async {
+    final adapter = _Adapter((call) => (200, [profile]));
+    final repo = ConnectedTherapyTherapistRepository(
+      apiFor(adapter, () => _client),
+    );
+    final selected = await repo.getTherapist(therapistId: _therapist);
+    expect(adapter.calls.single.uri.path, '/therapists');
+    expect(selected.title, 'Anxiety Coach');
+    expect(selected.specialties, ['CBT', 'Anxiety']);
+    expect(selected.languages, ['en', 'de']);
+    expect(selected.rating, 4.0);
+    expect(selected.isVerified, isTrue);
+
+    expect(await repo.listTherapists(query: 'ANXIETY'), hasLength(1));
+    expect(
+      await repo.listTherapists(
+        query: 'TRAUMA',
+        specialty: 'cbt',
+        language: 'DE',
+      ),
+      hasLength(1),
+    );
+    expect(await repo.listTherapists(query: 'other'), isEmpty);
+    expect(await repo.listTherapists(specialty: 'Sleep'), isEmpty);
+    expect(await repo.listTherapists(language: 'tr'), isEmpty);
+    await expectLater(repo.getTherapist(therapistId: _other), malformed);
+  });
+
+  test('malformed directory fields fail closed', () async {
+    for (final invalid in [
+      {...profile, 'rating': '4.5'},
+      {...profile, 'languages': 'en'},
+      {
+        ...profile,
+        'languages': ['en', 1],
+      },
+      {...profile, 'is_verified': 'true'},
+    ]) {
+      final adapter = _Adapter((call) => (200, [invalid]));
+      final repo = ConnectedTherapyTherapistRepository(
+        apiFor(adapter, () => _client),
+      );
+      await expectLater(repo.listTherapists(), malformed);
+    }
+  });
+
+  test('availability uses the UTC day and maps local slot times', () async {
+    const startsAt = '2026-01-02T10:00:00.000Z';
+    const endsAt = '2026-01-02T11:00:00.000Z';
+    final adapter = _Adapter(
+      (call) => (
+        200,
+        [
+          {'slot_id': _slot, 'starts_at': startsAt, 'ends_at': endsAt},
+        ],
+      ),
+    );
+    final repo = ConnectedTherapyTherapistRepository(
+      apiFor(adapter, () => _client),
+    );
+    final slots = await repo.listAvailability(
+      therapistId: _therapist,
+      date: DateTime.parse('2026-01-03T01:00:00+03:00'),
+    );
+    expect(
+      adapter.calls.single.uri.path,
+      '/therapists/$_therapist/availability',
+    );
+    expect(adapter.calls.single.uri.queryParameters['date'], '2026-01-02');
+    expect(slots.single.id, _slot);
+    expect(slots.single.therapistId, _therapist);
+    expect(slots.single.startAt, DateTime.parse(startsAt).toLocal());
+    expect(slots.single.endAt, DateTime.parse(endsAt).toLocal());
+    expect(slots.single.status, AvailabilitySlotStatus.available);
+  });
+
+  test(
+    'cancellation reloads the server record after a matching receipt',
+    () async {
+      final adapter = _Adapter((call) {
+        if (call.method == 'POST') return (200, {'id': _appt});
+        return (
+          200,
+          [
+            {
+              ..._row(),
+              'cancelled_at': _start.toIso8601String(),
+              'cancel_reason': 'Stored reason',
+            },
+          ],
+        );
+      });
+      final repo = ConnectedTherapyAppointmentRepository(
+        apiFor(adapter, () => _client),
+        () => _reqA,
+      );
+      final cancelled = await repo.cancelAppointment(
+        appointmentId: _appt,
+        reason: 'Client request',
+      );
+      expect(adapter.calls.map((call) => call.method), ['POST', 'GET']);
+      expect(adapter.calls.first.uri.path, '/appointments/$_appt/cancel');
+      expect(adapter.calls.first.data, {'reason': 'Client request'});
+      expect(adapter.calls.last.uri.path, '/appointments');
+      expect(cancelled.id, _appt);
+      expect(cancelled.status, AppointmentStatus.cancelled);
+      expect(cancelled.cancelReason, 'Stored reason');
+    },
+  );
+
+  test('cancellation rejects a receipt for another appointment', () async {
+    final adapter = _Adapter((call) => (200, {'id': _other}));
+    final repo = ConnectedTherapyAppointmentRepository(
+      apiFor(adapter, () => _client),
+      () => _reqA,
+    );
+    await expectLater(
+      repo.cancelAppointment(appointmentId: _appt, reason: 'Client request'),
+      malformed,
+    );
+    expect(adapter.calls.single.method, 'POST');
+  });
+
+  test('missing slot id fails before network access', () async {
+    final adapter = _Adapter((call) => fail('unexpected request'));
+    final repo = ConnectedTherapyAppointmentRepository(
+      apiFor(adapter, () => _client),
+      () => _reqA,
+    );
+    for (final slotId in [null, '']) {
+      await expectLater(
+        repo.createAppointment(
+          therapistId: _therapist,
+          startAt: _start,
+          endAt: _end,
+          slotId: slotId,
+        ),
+        throwsA(const ConnectedTherapyFailure('missing_slot_id')),
+      );
+    }
+    expect(adapter.calls, isEmpty);
+  });
 }

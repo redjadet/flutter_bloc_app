@@ -1,8 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/therapy_role.dart';
+import 'package:meta/meta.dart';
 
+part 'connected_therapy_origin.part.dart';
+
+@immutable
 class ConnectedTherapyFailure implements Exception {
-  const ConnectedTherapyFailure(this.code, {this.status});
+  const new(this.code, {this.status});
   final String code;
   final int? status;
   @override
@@ -19,13 +23,8 @@ class ConnectedTherapyFailure implements Exception {
 }
 
 class ConnectedTherapyApi {
-  ConnectedTherapyApi({
-    required Dio dio,
-    required Uri origin,
-    required ({String userId, String accessToken})? Function() readSession,
-  }) : _dio = dio,
-       _origin = _requireOrigin(origin),
-       _readSession = readSession {
+  new({required this._dio, required Uri origin, required this._readSession})
+    : _origin = _ConnectedTherapyOrigin(origin) {
     _boundConnectTimeout(_dio);
   }
 
@@ -52,8 +51,12 @@ class ConnectedTherapyApi {
   };
 
   final Dio _dio;
-  final Uri _origin;
+  final _ConnectedTherapyOrigin _origin;
   final ({String userId, String accessToken})? Function() _readSession;
+
+  /// Empty, invalid, or malformed environment values become null.
+  static Uri? validatedOrigin(String raw) =>
+      _ConnectedTherapyOrigin.validated(Uri.tryParse(raw.trim()));
 
   String? get userId {
     final id = _readSession()?.userId;
@@ -71,8 +74,9 @@ class ConnectedTherapyApi {
 
   Future<TherapyRole> currentRole() async {
     final callerId = userId;
-    if (callerId == null)
+    if (callerId == null) {
       throw const ConnectedTherapyFailure(_notAuthenticated);
+    }
     final data = await get('/me');
     _ensureSameUser(callerId);
     return _parseRole(data, callerId);
@@ -85,17 +89,18 @@ class ConnectedTherapyApi {
     Map<String, Object?>? body,
     String? requestId,
   }) async {
-    final uri = _resolve(path, query);
+    final uri = _origin.resolve(path, query);
     final session = _requireSession();
-    final headers = <String, String>{};
-    headers[_authorizationHeader] = <String>[
-      _bearerScheme,
-      session.accessToken,
-    ].join(' ');
-    headers[_acceptHeader] = 'application/json';
-    if (body != null) headers[_contentTypeHeader] = 'application/json';
-    if (requestId != null)
-      headers[_idempotencyHeader] = _requireIdempotencyKey(requestId);
+    final headers = <String, String>{
+      _authorizationHeader: <String>[
+        _bearerScheme,
+        session.accessToken,
+      ].join(' '),
+      _acceptHeader: 'application/json',
+      if (body != null) _contentTypeHeader: 'application/json',
+      if (requestId != null)
+        _idempotencyHeader: _requireIdempotencyKey(requestId),
+    };
     try {
       final response = await _dio.requestUri<Object?>(
         uri,
@@ -113,7 +118,7 @@ class ConnectedTherapyApi {
         ),
       );
       _ensureSameUser(session.userId);
-      _ensureResponseOrigin(response);
+      _origin.ensureResponseOrigin(response);
       final status = response.statusCode;
       if (status == null || status < 200 || status >= 300) {
         throw _failureFromStatus(status, response.data);
@@ -125,7 +130,7 @@ class ConnectedTherapyApi {
     } on DioException catch (error) {
       _ensureSameUser(session.userId);
       throw _sanitize(error);
-    } catch (_) {
+    } on Object {
       _ensureSameUser(session.userId);
       throw const ConnectedTherapyFailure(_upstreamUnavailable);
     }
@@ -142,8 +147,9 @@ class ConnectedTherapyApi {
   }
 
   void _ensureSameUser(String snapshotUserId) {
-    if (userId != snapshotUserId)
+    if (userId != snapshotUserId) {
       throw const ConnectedTherapyFailure(_notAuthenticated);
+    }
   }
 
   String _requireIdempotencyKey(String requestId) {
@@ -156,7 +162,9 @@ class ConnectedTherapyApi {
   }
 
   TherapyRole _parseRole(Object? data, String callerId) {
-    if (data is! Map) throw const ConnectedTherapyFailure(_upstreamUnavailable);
+    if (data is! Map) {
+      throw const ConnectedTherapyFailure(_upstreamUnavailable);
+    }
     final id = data['id'];
     if (id is! String || id != callerId) {
       throw const ConnectedTherapyFailure(_notAuthenticated);
@@ -169,97 +177,31 @@ class ConnectedTherapyApi {
     };
   }
 
-  Uri _resolve(String path, Map<String, String>? query) {
-    final parsed = Uri.tryParse(path);
-    if (!path.startsWith('/') ||
-        path.startsWith('//') ||
-        path.contains('\\') ||
-        path.contains('?') ||
-        path.contains('#') ||
-        path.contains('://') ||
-        parsed == null ||
-        parsed.hasScheme ||
-        parsed.hasAuthority ||
-        parsed.hasQuery ||
-        parsed.hasFragment ||
-        parsed.pathSegments.contains('..') ||
-        parsed.pathSegments.contains('.')) {
-      throw const ConnectedTherapyFailure(_invalidInput);
-    }
-    var resolved = _origin.resolve(path);
-    if (query != null && query.isNotEmpty)
-      resolved = resolved.replace(queryParameters: query);
-    if (!_sameOrigin(resolved))
-      throw const ConnectedTherapyFailure(_upstreamUnavailable);
-    return resolved;
-  }
-
-  void _ensureResponseOrigin(Response<Object?> response) {
-    if (response.redirects.isNotEmpty ||
-        response.isRedirect ||
-        !_sameOrigin(response.realUri)) {
-      throw ConnectedTherapyFailure(
-        _upstreamUnavailable,
-        status: response.statusCode,
-      );
-    }
-  }
-
-  bool _sameOrigin(Uri uri) =>
-      (uri.scheme == 'http' || uri.scheme == 'https') &&
-      uri.host.isNotEmpty &&
-      uri.origin == _origin.origin;
-
   ConnectedTherapyFailure _sanitize(DioException error) {
     final status = error.response?.statusCode;
-    if (error.type == DioExceptionType.badResponse)
+    if (error.type == DioExceptionType.badResponse) {
       return _failureFromStatus(status, error.response?.data);
+    }
     return ConnectedTherapyFailure(_upstreamUnavailable, status: status);
   }
 
   ConnectedTherapyFailure _failureFromStatus(int? status, Object? data) {
-    final bodyCode = _safeCode(data);
-    if (bodyCode != null)
-      return ConnectedTherapyFailure(bodyCode, status: status);
-    if (status == 401)
-      return ConnectedTherapyFailure(_notAuthenticated, status: status);
-    return ConnectedTherapyFailure(_upstreamUnavailable, status: status);
+    final fallback = status == 401 ? _notAuthenticated : _upstreamUnavailable;
+    return ConnectedTherapyFailure(_safeCode(data) ?? fallback, status: status);
   }
 
   String? _safeCode(Object? data) {
-    if (data is! Map) return null;
+    if (data is! Map) {
+      return null;
+    }
     final code = data['code'];
     return code is String && _safeCodes.contains(code) ? code : null;
   }
 
-  static Uri _requireOrigin(Uri origin) {
-    final https = origin.scheme == 'https';
-    final loopback = origin.scheme == 'http' && _isLoopback(origin.host);
-    if ((!https && !loopback) ||
-        origin.host.isEmpty ||
-        origin.userInfo.isNotEmpty ||
-        origin.hasQuery ||
-        origin.hasFragment ||
-        (origin.path.isNotEmpty && origin.path != '/')) {
-      throw ArgumentError('origin must be https or http loopback');
-    }
-    return Uri(
-      scheme: origin.scheme,
-      host: origin.host,
-      port: origin.hasPort ? origin.port : null,
-    );
-  }
-
-  static bool _isLoopback(String host) {
-    final normalized = host.toLowerCase();
-    return normalized == 'localhost' ||
-        normalized == '127.0.0.1' ||
-        normalized == '::1';
-  }
-
   static void _boundConnectTimeout(Dio dio) {
     final current = dio.options.connectTimeout;
-    if (current == null || current > _connectTimeout)
+    if (current == null || current > _connectTimeout) {
       dio.options.connectTimeout = _connectTimeout;
+    }
   }
 }

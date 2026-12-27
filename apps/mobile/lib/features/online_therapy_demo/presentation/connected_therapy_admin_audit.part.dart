@@ -1,15 +1,17 @@
 part of 'connected_therapy_admin_panel.dart';
 
 class _AuditTab extends StatelessWidget {
-  const _AuditTab();
+  const new();
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ConnectedTherapyAdminCubit, ConnectedTherapyAdminState>(
       builder: (context, state) {
-        final gate = _statusView(context, state);
-        if (gate != null) return gate;
-        final snapshot = state.snapshot!;
+        final snapshot = state.snapshot;
+        if (snapshot == null ||
+            state.error == ConnectedTherapyAdminError.accessDenied) {
+          return _unavailableStatusView(context, state);
+        }
         return RefreshIndicator(
           onRefresh: () =>
               context.cubit<ConnectedTherapyAdminCubit>().refresh(),
@@ -39,11 +41,7 @@ class _AuditTab extends StatelessWidget {
                         }
                       }
                     }
-                    final showStatus =
-                        event.kind ==
-                            TherapyAdminAuditKind
-                                .therapistVerificationChanged &&
-                        event.verified != null;
+                    final verified = event.verified;
                     return Padding(
                       key: ValueKey(event.id),
                       padding: const EdgeInsets.symmetric(
@@ -61,9 +59,12 @@ class _AuditTab extends StatelessWidget {
                             ),
                           ),
                           if (therapistName != null) Text(therapistName),
-                          if (showStatus)
+                          if (event.kind ==
+                                  TherapyAdminAuditKind
+                                      .therapistVerificationChanged &&
+                              verified != null)
                             Text(
-                              event.verified!
+                              verified
                                   ? l10n.onlineTherapyAdminVerified
                                   : l10n.onlineTherapyAdminUnverified,
                             ),

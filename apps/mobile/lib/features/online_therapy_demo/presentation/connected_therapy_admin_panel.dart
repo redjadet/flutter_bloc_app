@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 part 'connected_therapy_admin_audit.part.dart';
 
 class ConnectedTherapyAdminPanel extends StatelessWidget {
-  const ConnectedTherapyAdminPanel({required this.appointments, super.key});
+  const new({required this.appointments, super.key});
 
   final Widget appointments;
 
@@ -61,15 +61,17 @@ class ConnectedTherapyAdminPanel extends StatelessWidget {
 }
 
 class _VerificationTab extends StatelessWidget {
-  const _VerificationTab();
+  const new();
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<ConnectedTherapyAdminCubit, ConnectedTherapyAdminState>(
       builder: (context, state) {
-        final gate = _statusView(context, state);
-        if (gate != null) return gate;
-        final snapshot = state.snapshot!;
+        final snapshot = state.snapshot;
+        if (snapshot == null ||
+            state.error == ConnectedTherapyAdminError.accessDenied) {
+          return _unavailableStatusView(context, state);
+        }
         final actionsEnabled = !state.busy && state.error == null;
         return RefreshIndicator(
           onRefresh: () =>
@@ -130,7 +132,7 @@ class _VerificationTab extends StatelessWidget {
 }
 
 class _EmptyList extends StatelessWidget {
-  const _EmptyList({required this.message});
+  const new({required this.message});
 
   final String message;
 
@@ -149,7 +151,7 @@ class _EmptyList extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.busy});
+  const new({required this.message, required this.busy});
 
   final String message;
   final bool busy;
@@ -173,12 +175,14 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-Widget? _statusView(BuildContext context, ConnectedTherapyAdminState state) {
+Widget _unavailableStatusView(
+  BuildContext context,
+  ConnectedTherapyAdminState state,
+) {
   final l10n = context.l10n;
   if (state.error == ConnectedTherapyAdminError.accessDenied) {
     return _ErrorView(message: l10n.onlineTherapyAdminDenied, busy: state.busy);
   }
-  if (state.snapshot != null) return null;
   if (state.busy || state.error == null) {
     return const Center(child: CircularProgressIndicator());
   }

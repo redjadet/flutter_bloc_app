@@ -4,11 +4,7 @@ import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_t
 enum ConnectedTherapyAdminError { accessDenied, unavailable }
 
 class ConnectedTherapyAdminState {
-  const ConnectedTherapyAdminState({
-    this.snapshot,
-    this.busy = false,
-    this.error,
-  });
+  const new({this.snapshot, this.busy = false, this.error});
 
   final ConnectedTherapyAdminSnapshot? snapshot;
   final bool busy;
@@ -16,8 +12,7 @@ class ConnectedTherapyAdminState {
 }
 
 class ConnectedTherapyAdminCubit extends Cubit<ConnectedTherapyAdminState> {
-  ConnectedTherapyAdminCubit(this._repository)
-    : super(const ConnectedTherapyAdminState());
+  new(this._repository) : super(const ConnectedTherapyAdminState());
 
   final ConnectedTherapyAdminRepository _repository;
 
@@ -69,22 +64,20 @@ class ConnectedTherapyAdminCubit extends Cubit<ConnectedTherapyAdminState> {
       final snapshot = await _repository.load();
       if (isClosed) return;
 
-      emit(ConnectedTherapyAdminState(snapshot: snapshot, busy: false));
+      emit(ConnectedTherapyAdminState(snapshot: snapshot));
     } on ConnectedTherapyAdminFailure catch (failure) {
       if (isClosed) return;
       emit(
         ConnectedTherapyAdminState(
-          busy: false,
           error: failure.accessDenied
               ? ConnectedTherapyAdminError.accessDenied
               : ConnectedTherapyAdminError.unavailable,
         ),
       );
-    } catch (_) {
+    } on Object {
       if (isClosed) return;
       emit(
         const ConnectedTherapyAdminState(
-          busy: false,
           error: ConnectedTherapyAdminError.unavailable,
         ),
       );

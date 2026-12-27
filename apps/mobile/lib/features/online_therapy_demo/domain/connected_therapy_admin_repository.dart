@@ -12,10 +12,7 @@ abstract interface class ConnectedTherapyAdminRepository {
 
 /// Privileged admin snapshot. Adapters supply unmodifiable lists.
 class ConnectedTherapyAdminSnapshot {
-  const ConnectedTherapyAdminSnapshot({
-    required this.candidates,
-    required this.events,
-  });
+  const new({required this.candidates, required this.events});
 
   final List<TherapyVerificationCandidate> candidates;
 
@@ -24,11 +21,7 @@ class ConnectedTherapyAdminSnapshot {
 
 /// One therapist that an admin can verify.
 class TherapyVerificationCandidate {
-  const TherapyVerificationCandidate({
-    required this.id,
-    required this.title,
-    required this.verified,
-  });
+  const new({required this.id, required this.title, required this.verified});
 
   final String id;
 
@@ -51,7 +44,7 @@ enum TherapyAdminAuditKind {
 
 /// One admin audit event.
 class TherapyAdminAuditEvent {
-  const TherapyAdminAuditEvent({
+  const new({
     required this.id,
     required this.occurredAt,
     required this.kind,
@@ -72,7 +65,7 @@ class TherapyAdminAuditEvent {
 
 /// Sanitized admin failure with a stable description.
 class ConnectedTherapyAdminFailure implements Exception {
-  const ConnectedTherapyAdminFailure({required this.accessDenied});
+  const new({required this.accessDenied});
 
   final bool accessDenied;
 

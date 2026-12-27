@@ -29,11 +29,11 @@ Appointment _appointmentFrom(Object? raw) {
   final map = _asMap(raw);
   final cancelledAt = map['cancelled_at'];
   if (cancelledAt != null && cancelledAt is! String) {
-    throw ConnectedTherapyFailure('malformed_response');
+    throw const ConnectedTherapyFailure('malformed_response');
   }
   final reason = map['cancel_reason'];
   if (reason != null && reason is! String) {
-    throw ConnectedTherapyFailure('malformed_response');
+    throw const ConnectedTherapyFailure('malformed_response');
   }
   return Appointment(
     id: _nonEmpty(map, 'appointment_id'),
@@ -52,40 +52,46 @@ Appointment _appointmentFrom(Object? raw) {
 String _idFromResponse(Object? raw) => _nonEmpty(_asMap(raw), 'id');
 
 Map<String, Object?> _asMap(Object? value) {
-  if (value is! Map) throw ConnectedTherapyFailure('malformed_response');
+  if (value is! Map) throw const ConnectedTherapyFailure('malformed_response');
   final out = <String, Object?>{};
   for (final entry in value.entries) {
     final key = entry.key;
-    if (key is! String) throw ConnectedTherapyFailure('malformed_response');
+    if (key is! String) {
+      throw const ConnectedTherapyFailure('malformed_response');
+    }
     out[key] = entry.value;
   }
   return out;
 }
 
 List<Object?> _asList(Object? value) {
-  if (value is! List) throw ConnectedTherapyFailure('malformed_response');
+  if (value is! List) throw const ConnectedTherapyFailure('malformed_response');
   return List<Object?>.from(value);
 }
 
 String _nonEmpty(Map<String, Object?> map, String key) {
   final value = map[key];
   if (value is! String || value.isEmpty) {
-    throw ConnectedTherapyFailure('malformed_response');
+    throw const ConnectedTherapyFailure('malformed_response');
   }
   return value;
 }
 
 String _text(Map<String, Object?> map, String key) {
   final value = map[key];
-  if (value is! String) throw ConnectedTherapyFailure('malformed_response');
+  if (value is! String) {
+    throw const ConnectedTherapyFailure('malformed_response');
+  }
   return value;
 }
 
 List<String> _stringList(Object? value) {
-  if (value is! List) throw ConnectedTherapyFailure('malformed_response');
+  if (value is! List) throw const ConnectedTherapyFailure('malformed_response');
   final out = <String>[];
   for (final item in value) {
-    if (item is! String) throw ConnectedTherapyFailure('malformed_response');
+    if (item is! String) {
+      throw const ConnectedTherapyFailure('malformed_response');
+    }
     out.add(item);
   }
   return List<String>.unmodifiable(out);
@@ -93,21 +99,21 @@ List<String> _stringList(Object? value) {
 
 double _number(Object? value) {
   if (value is num) return value.toDouble();
-  throw ConnectedTherapyFailure('malformed_response');
+  throw const ConnectedTherapyFailure('malformed_response');
 }
 
 bool _flag(Map<String, Object?> map, String key) {
   final value = map[key];
   if (value is bool) return value;
-  throw ConnectedTherapyFailure('malformed_response');
+  throw const ConnectedTherapyFailure('malformed_response');
 }
 
 DateTime _localInstant(Object? value) {
   if (value is! String || value.isEmpty) {
-    throw ConnectedTherapyFailure('malformed_response');
+    throw const ConnectedTherapyFailure('malformed_response');
   }
   final parsed = DateTime.tryParse(value);
-  if (parsed == null) throw ConnectedTherapyFailure('malformed_response');
+  if (parsed == null) throw const ConnectedTherapyFailure('malformed_response');
   return parsed.toLocal();
 }
 

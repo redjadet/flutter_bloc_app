@@ -9,6 +9,8 @@ import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit
 import 'package:ilkersevim_type_safe_bloc/ilkersevim_type_safe_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+part 'connected_therapy_composer.part.dart';
+
 class ConnectedTherapyMessagingPanel extends StatefulWidget {
   const new({super.key, required this.accountId, required this.onBack});
 
@@ -71,11 +73,20 @@ class _ConnectedTherapyMessagingPanelState
         final messages = state.messages;
         final notices = [
           if (state.receiptId != null && state.loadFailed)
-            ListTile(title: Text(l10n.onlineTherapyConnectedMessageSent)),
+            ListTile(
+              key: const ValueKey('sent'),
+              title: Text(l10n.onlineTherapyConnectedMessageSent),
+            ),
           if (state.loadFailed)
-            ListTile(title: Text(l10n.onlineTherapyConnectedMessagesLoadFailed))
+            ListTile(
+              key: const ValueKey('loadFailed'),
+              title: Text(l10n.onlineTherapyConnectedMessagesLoadFailed),
+            )
           else if (!state.busy && messages.isEmpty)
-            ListTile(title: Text(l10n.onlineTherapyConnectedMessagesEmpty)),
+            ListTile(
+              key: const ValueKey('empty'),
+              title: Text(l10n.onlineTherapyConnectedMessagesEmpty),
+            ),
         ];
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -119,11 +130,19 @@ class _ConnectedTherapyMessagingPanelState
                         maxHeight: constraints.maxHeight * 0.6,
                       ),
                       child: SingleChildScrollView(
-                        child: _composerArea(context, state),
+                        child: _ConnectedTherapyComposer(
+                          controller: _composer,
+                          state: state,
+                          onDiscard: _discard,
+                        ),
                       ),
                     ),
                   ] else ...[
-                    _composerArea(context, state),
+                    _ConnectedTherapyComposer(
+                      controller: _composer,
+                      state: state,
+                      onDiscard: _discard,
+                    ),
                     _messageList(context, messages, notices, shrinkWrap: true),
                   ],
                 ],
@@ -146,92 +165,21 @@ class _ConnectedTherapyMessagingPanelState
     bool shrinkWrap = false,
   }) {
     final l10n = context.l10n;
-    return ListView.builder(
+    return ListView(
       shrinkWrap: shrinkWrap,
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-      itemCount: notices.length + messages.length,
-      itemBuilder: (context, index) {
-        if (index < 0 || index >= notices.length + messages.length) {
-          return const SizedBox.shrink();
-        }
-        if (index < notices.length) return notices[index];
-        final message = messages[index - notices.length];
-        final own = message.senderId == widget.accountId;
-        return ListTile(
-          title: Text(message.body),
-          subtitle: Text(
-            own
-                ? '${l10n.onlineTherapyConnectedMessageOwn} · ${formatDeviceDateTime(context, message.sentAt)}'
-                : formatDeviceDateTime(context, message.sentAt),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _composerArea(
-    BuildContext context,
-    ConnectedTherapyMessagingState state,
-  ) {
-    final l10n = context.l10n;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        if (state.sendFailed)
-          ListTile(title: Text(l10n.onlineTherapyConnectedMessageSendFailed)),
-        if (state.sendRejected)
-          ListTile(title: Text(l10n.onlineTherapyConnectedMessageRejected)),
-        if (state.pendingRequestId != null)
-          Wrap(
-            children: [
-              TextButton(
-                onPressed: state.busy ? null : _discard,
-                child: Text(l10n.onlineTherapyConnectedMessageDiscard),
-              ),
-              TextButton(
-                onPressed: state.busy
-                    ? null
-                    : () {
-                        unawaited(
-                          context
-                              .cubit<ConnectedTherapyMessagingCubit>()
-                              .retryPending(),
-                        );
-                      },
-                child: Text(l10n.retryButtonShortLabel),
-              ),
-            ],
-          ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: _composer,
-            enabled: !state.composerLocked,
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(
-              labelText: l10n.onlineTherapyConnectedMessageInput,
+        ...notices,
+        for (final message in messages)
+          ListTile(
+            key: ValueKey(message.id),
+            title: Text(message.body),
+            subtitle: Text(
+              message.senderId == widget.accountId
+                  ? '${l10n.onlineTherapyConnectedMessageOwn} · ${formatDeviceDateTime(context, message.sentAt)}'
+                  : formatDeviceDateTime(context, message.sentAt),
             ),
           ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: FilledButton(
-              onPressed: state.composerLocked
-                  ? null
-                  : () {
-                      unawaited(
-                        context.cubit<ConnectedTherapyMessagingCubit>().send(
-                          _composer.text,
-                        ),
-                      );
-                    },
-              child: Text(l10n.sendButtonLabel),
-            ),
-          ),
-        ),
       ],
     );
   }

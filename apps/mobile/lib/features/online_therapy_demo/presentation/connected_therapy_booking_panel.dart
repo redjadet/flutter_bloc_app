@@ -73,6 +73,7 @@ class ConnectedTherapyBookingPanel extends StatelessWidget {
             .toList();
         final failed = state.errorMessage != null;
         final busy = state.isBusy;
+        final openMessages = onOpenMessages;
         return ListView(
           children: [
             ListTile(
@@ -132,23 +133,24 @@ class ConnectedTherapyBookingPanel extends StatelessWidget {
             for (final appointment in state.appointments)
               ListTile(
                 title: Text(formatDeviceDateTime(context, appointment.startAt)),
-                subtitle: Text(
-                  appointment.status == AppointmentStatus.cancelled
-                      ? l10n.cancelledLabel
-                      : l10n.bookedLabel,
-                ),
-                trailing: appointment.status == AppointmentStatus.cancelled
-                    ? null
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appointment.status == AppointmentStatus.cancelled
+                          ? l10n.cancelledLabel
+                          : l10n.bookedLabel,
+                    ),
+                    if (appointment.status != AppointmentStatus.cancelled)
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (onOpenMessages != null &&
-                              role != TherapyRole.admin)
+                          if (openMessages != null && role != TherapyRole.admin)
                             IconButton(
                               tooltip: l10n.onlineTherapyConnectedMessages,
                               onPressed: busy
                                   ? null
-                                  : () => onOpenMessages!(appointment),
+                                  : () => openMessages(appointment),
                               icon: const Icon(Icons.forum_outlined),
                             ),
                           TextButton(
@@ -165,6 +167,8 @@ class ConnectedTherapyBookingPanel extends StatelessWidget {
                           ),
                         ],
                       ),
+                  ],
+                ),
               ),
           ],
         );

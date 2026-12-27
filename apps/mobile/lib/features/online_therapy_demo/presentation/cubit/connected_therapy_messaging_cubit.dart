@@ -40,12 +40,12 @@ class ConnectedTherapyMessagingCubit
   }
 
   Future<void> retryPending() {
-    if (_blocked ||
-        state.pendingBody == null ||
-        state.pendingRequestId == null) {
+    final pendingBody = state.pendingBody;
+    final pendingRequestId = state.pendingRequestId;
+    if (_blocked || pendingBody == null || pendingRequestId == null) {
       return Future<void>.value();
     }
-    return _send(state.pendingBody!, state.pendingRequestId!);
+    return _send(pendingBody, pendingRequestId);
   }
 
   void discardPending() {
