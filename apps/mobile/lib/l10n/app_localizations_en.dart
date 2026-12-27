@@ -66,6 +66,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onlineTherapyConnectedNoAppointments => 'No appointments yet';
 
   @override
+  String get onlineTherapyConnectedMessages => 'Messages';
+
+  @override
+  String get onlineTherapyConnectedMessagesEmpty => 'No messages yet.';
+
+  @override
+  String get onlineTherapyConnectedMessagesUnavailable =>
+      'Messages for this appointment are unavailable.';
+
+  @override
+  String get onlineTherapyConnectedMessagesLoadFailed =>
+      'Couldn’t load messages. Try again.';
+
+  @override
+  String get onlineTherapyConnectedMessageSendFailed =>
+      'Sending couldn’t be confirmed. Try again.';
+
+  @override
+  String get onlineTherapyConnectedMessageRejected =>
+      'Couldn’t send the message. Check the text and try again.';
+
+  @override
+  String get onlineTherapyConnectedMessageInput => 'Write a message';
+
+  @override
+  String get onlineTherapyConnectedMessageOwn => 'You';
+
+  @override
+  String get onlineTherapyConnectedMessageDiscard => 'Discard draft';
+
+  @override
+  String get onlineTherapyConnectedMessageSent => 'Message sent.';
+
+  @override
   String get autoLabel => 'Auto';
 
   @override

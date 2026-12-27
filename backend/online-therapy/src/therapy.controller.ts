@@ -14,6 +14,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ROLES = new Set(['client', 'therapist', 'admin']);
 
+function trimMessageBody(body: string): string {
+  const isAsciiWhitespace = (code: number): boolean =>
+    code === 0x20 || (code >= 0x09 && code <= 0x0d);
+
+  let start = 0;
+  let end = body.length;
+  while (start < end && isAsciiWhitespace(body.charCodeAt(start))) {
+    start++;
+  }
+  while (end > start && isAsciiWhitespace(body.charCodeAt(end - 1))) {
+    end--;
+  }
+  return body.slice(start, end);
+}
+
 @Controller()
 export class TherapyController {
   constructor(private readonly gateway: SupabaseGateway) {}
@@ -159,7 +174,7 @@ export class TherapyController {
     if (typeof record.body !== 'string') {
       fail(400, 'invalid_input');
     }
-    const messageBody = record.body.replace(/^[\x09-\x0d ]+|[\x09-\x0d ]+$/g, '');
+    const messageBody = trimMessageBody(record.body);
     if (messageBody.length === 0 || [...messageBody].length > 2000) {
       fail(400, 'invalid_input');
     }

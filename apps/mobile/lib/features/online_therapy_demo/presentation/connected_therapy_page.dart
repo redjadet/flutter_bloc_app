@@ -5,25 +5,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_bloc_app/app/extensions/build_context_l10n.dart';
 import 'package:flutter_bloc_app/app/widgets/common_page_layout.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_therapy_admin_repository.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_therapy_messaging_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/domain.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/repositories.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_admin_panel.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_booking_panel.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_messaging_panel.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/client_booking_cubit.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/connected_therapy_admin_cubit.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/connected_therapy_messaging_cubit.dart';
 import 'package:ilkersevim_type_safe_bloc/ilkersevim_type_safe_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 
 typedef ConnectedTherapyBindings = ({
   Future<TherapyRole> Function() readRole,
   TherapistRepository therapists,
   AppointmentRepository appointments,
   ConnectedTherapyAdminRepository admin,
+  ConnectedTherapyMessagingRepository messaging,
   VoidCallback dispose,
 });
 
 class ConnectedTherapyPage extends StatelessWidget {
-  const ConnectedTherapyPage({
+  const new({
     super.key,
     required this.isConfigured,
     required this.authChanges,
@@ -71,6 +76,7 @@ class ConnectedTherapyPage extends StatelessWidget {
                 }
                 return _ConnectedTherapySession(
                   key: ValueKey<String>(current.id),
+                  accountId: current.id,
                   createBindings: createBindings,
                 );
               },
@@ -80,8 +86,9 @@ class ConnectedTherapyPage extends StatelessWidget {
 }
 
 class _ConnectedTherapySession extends StatefulWidget {
-  const _ConnectedTherapySession({super.key, required this.createBindings});
+  const new({super.key, required this.accountId, required this.createBindings});
 
+  final String accountId;
   final ConnectedTherapyBindings Function() createBindings;
 
   @override
@@ -93,6 +100,7 @@ class _ConnectedTherapySessionState extends State<_ConnectedTherapySession> {
   ConnectedTherapyBindings? _bindings;
   late Future<TherapyRole> _roleFuture;
   late DateTime _day;
+  Appointment? _thread;
 
   @override
   void initState() {
@@ -182,13 +190,51 @@ class _ConnectedTherapySessionState extends State<_ConnectedTherapySession> {
           },
           child: Builder(
             builder: (context) {
-              final bookingPanel = ConnectedTherapyBookingPanel(
+              final thread = _thread;
+              if (thread != null &&
+                  role != TherapyRole.admin &&
+                  thread.status != AppointmentStatus.cancelled) {
+                return BlocProvider(
+                  key: ValueKey<String>(thread.id),
+                  create: (_) {
+                    final cubit = ConnectedTherapyMessagingCubit(
+                      repository: bindings.messaging,
+                      appointmentId: thread.id,
+                      createRequestId: const Uuid().v4,
+                    );
+                    unawaited(cubit.refresh());
+                    return cubit;
+                  },
+                  child: ConnectedTherapyMessagingPanel(
+                    accountId: widget.accountId,
+                    onBack: () {
+                      if (!mounted) return;
+                      setState(() => _thread = null);
+                      final cubit = context.cubit<ClientBookingCubit>();
+                      if (role == TherapyRole.client) {
+                        unawaited(cubit.refresh());
+                      } else {
+                        unawaited(cubit.loadAppointments());
+                      }
+                    },
+                  ),
+                );
+              }
+              final appointmentsPanel = ConnectedTherapyBookingPanel(
                 role: role,
                 day: _day,
                 onDayChanged: (day) => _onDayChanged(context, day),
+                onOpenMessages: role == TherapyRole.admin
+                    ? null
+                    : (appointment) {
+                        if (appointment.status == AppointmentStatus.cancelled) {
+                          return;
+                        }
+                        setState(() => _thread = appointment);
+                      },
               );
               if (role != TherapyRole.admin) {
-                return bookingPanel;
+                return appointmentsPanel;
               }
               return BlocProvider<ConnectedTherapyAdminCubit>(
                 create: (_) {
@@ -196,7 +242,9 @@ class _ConnectedTherapySessionState extends State<_ConnectedTherapySession> {
                   unawaited(cubit.refresh());
                   return cubit;
                 },
-                child: ConnectedTherapyAdminPanel(appointments: bookingPanel),
+                child: ConnectedTherapyAdminPanel(
+                  appointments: appointmentsPanel,
+                ),
               );
             },
           ),

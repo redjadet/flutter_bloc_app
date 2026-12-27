@@ -205,6 +205,66 @@ abstract class AppLocalizations {
   /// **'No appointments yet'**
   String get onlineTherapyConnectedNoAppointments;
 
+  /// No description provided for @onlineTherapyConnectedMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get onlineTherapyConnectedMessages;
+
+  /// No description provided for @onlineTherapyConnectedMessagesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet.'**
+  String get onlineTherapyConnectedMessagesEmpty;
+
+  /// No description provided for @onlineTherapyConnectedMessagesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages for this appointment are unavailable.'**
+  String get onlineTherapyConnectedMessagesUnavailable;
+
+  /// No description provided for @onlineTherapyConnectedMessagesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load messages. Try again.'**
+  String get onlineTherapyConnectedMessagesLoadFailed;
+
+  /// No description provided for @onlineTherapyConnectedMessageSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending couldn’t be confirmed. Try again.'**
+  String get onlineTherapyConnectedMessageSendFailed;
+
+  /// No description provided for @onlineTherapyConnectedMessageRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t send the message. Check the text and try again.'**
+  String get onlineTherapyConnectedMessageRejected;
+
+  /// No description provided for @onlineTherapyConnectedMessageInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get onlineTherapyConnectedMessageInput;
+
+  /// No description provided for @onlineTherapyConnectedMessageOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get onlineTherapyConnectedMessageOwn;
+
+  /// No description provided for @onlineTherapyConnectedMessageDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get onlineTherapyConnectedMessageDiscard;
+
+  /// No description provided for @onlineTherapyConnectedMessageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sent.'**
+  String get onlineTherapyConnectedMessageSent;
+
   /// Label for choosing automatic behaviour, such as using the system theme
   ///
   /// In en, this message translates to:

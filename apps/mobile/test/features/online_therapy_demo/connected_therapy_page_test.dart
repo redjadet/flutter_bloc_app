@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:auth/auth.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_therapy_admin_repository.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_therapy_messaging_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/domain.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/repositories.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_page.dart';
 import 'package:flutter_bloc_app/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('unavailable, sign-in, and account switch', (tester) async {
@@ -17,6 +18,7 @@ void main() {
     final therapists = _Therapists();
     final appointments = _Appointments(auth);
     final admin = _AdminFixture();
+    final messaging = _Messaging(auth);
 
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -33,6 +35,7 @@ void main() {
         therapists: therapists,
         appointments: appointments,
         admin: admin,
+        messaging: messaging,
         dispose: () => disposals++,
       ),
     );
@@ -90,6 +93,7 @@ void main() {
     final appointments = _Appointments(auth);
     final adminA = _AdminFixture();
     final adminB = _AdminFixture();
+    final messaging = _Messaging(auth);
 
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -112,6 +116,7 @@ void main() {
               therapists: therapists,
               appointments: appointments,
               admin: userId == 'acct-b' ? adminB : adminA,
+              messaging: messaging,
               dispose: () {},
             );
           },
@@ -128,6 +133,13 @@ void main() {
     expect(find.text('Therapist verification'), findsOneWidget);
     expect(find.text('Audit feed'), findsOneWidget);
     expect(find.text('Booked'), findsOneWidget);
+    expect(
+      find.byTooltip(
+        lookupAppLocalizations(const Locale('en'))
+            .onlineTherapyConnectedMessages,
+      ),
+      findsNothing,
+    );
 
     await tester.tap(find.text('Therapist verification'));
     await tester.pumpAndSettle();
@@ -165,6 +177,93 @@ void main() {
     expect(find.text('Therapist verification'), findsNothing);
     expect(find.text('Audit feed'), findsNothing);
     expect(adminB.loads, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('opens appointment thread and drops it on account swap', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 620);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final auth = _FakeAuth();
+    final therapists = _Therapists();
+    final appointments = _Appointments(auth);
+    final admin = _AdminFixture();
+    final messaging = _Messaging(auth);
+
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await auth.close();
+    });
+
+    await tester.pumpWidget(
+      _app(
+        ConnectedTherapyPage(
+          isConfigured: true,
+          authChanges: auth.authStateChanges,
+          currentUser: () => auth.currentUser,
+          onSignIn: () {},
+          createBindings: () => (
+            readRole: () => Future.value(TherapyRole.therapist),
+            therapists: therapists,
+            appointments: appointments,
+            admin: admin,
+            messaging: messaging,
+            dispose: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    auth.emit(const AuthUser(id: 'acct-a', isAnonymous: false));
+    await tester.pumpAndSettle();
+    final messagesLabel = lookupAppLocalizations(const Locale('en'))
+        .onlineTherapyConnectedMessages;
+    expect(find.byTooltip(messagesLabel), findsOneWidget);
+
+    await tester.tap(find.byTooltip(messagesLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello from acct-a'), findsOneWidget);
+    expect(messaging.listCalls, 1);
+
+    final composer = find.byType(TextField);
+    await tester.enterText(composer, 'Private draft');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+
+    messaging.denied = true;
+    await tester.tap(find.byTooltip('Refresh'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Messages for this appointment are unavailable.'),
+      findsOneWidget,
+    );
+    expect(find.text('Private draft'), findsNothing);
+    expect(find.text('Hello from acct-a'), findsNothing);
+    expect(composer, findsNothing);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello from acct-a'), findsNothing);
+    expect(find.text('Booked'), findsOneWidget);
+
+    messaging.denied = false;
+    await tester.tap(find.byTooltip(messagesLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello from acct-a'), findsOneWidget);
+    await tester.enterText(composer, 'Another draft');
+
+    auth.emit(const AuthUser(id: 'acct-b', isAnonymous: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello from acct-a'), findsNothing);
+    expect(find.text('Another draft'), findsNothing);
+    expect(find.byTooltip(messagesLabel), findsNothing);
+    expect(find.text('No appointments yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
@@ -254,6 +353,41 @@ class _Appointments implements AppointmentRepository {
     required String appointmentId,
     required String reason,
   }) async => fail('unexpected cancelAppointment');
+}
+
+class _Messaging implements ConnectedTherapyMessagingRepository {
+  _Messaging(this.auth);
+  final _FakeAuth auth;
+  int listCalls = 0;
+  bool denied = false;
+
+  @override
+  Future<List<Message>> listMessages(String appointmentId) async {
+    listCalls++;
+    if (denied || auth.current?.id != 'acct-a') {
+      throw const ConnectedTherapyMessagingFailure(
+        ConnectedTherapyMessagingFailureKind.inaccessible,
+      );
+    }
+    return [
+      Message(
+        id: 'msg-a',
+        conversationId: appointmentId,
+        senderId: 'acct-a',
+        body: 'Hello from acct-a',
+        sentAt: DateTime.utc(2026, 4, 1, 9),
+        deliveryStatus: MessageDeliveryStatus.sent,
+        retryCount: 0,
+      ),
+    ];
+  }
+
+  @override
+  Future<String> sendMessage(
+    String appointmentId,
+    String body, {
+    required String requestId,
+  }) async => fail('unexpected sendMessage');
 }
 
 class _AdminFixture implements ConnectedTherapyAdminRepository {

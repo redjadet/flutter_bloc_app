@@ -65,6 +65,40 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onlineTherapyConnectedNoAppointments => 'لا توجد مواعيد بعد';
 
   @override
+  String get onlineTherapyConnectedMessages => 'الرسائل';
+
+  @override
+  String get onlineTherapyConnectedMessagesEmpty => 'لا توجد رسائل بعد.';
+
+  @override
+  String get onlineTherapyConnectedMessagesUnavailable =>
+      'رسائل هذا الموعد غير متاحة.';
+
+  @override
+  String get onlineTherapyConnectedMessagesLoadFailed =>
+      'تعذّر تحميل الرسائل. حاول مرة أخرى.';
+
+  @override
+  String get onlineTherapyConnectedMessageSendFailed =>
+      'تعذّر تأكيد إرسال الرسالة. حاول مرة أخرى.';
+
+  @override
+  String get onlineTherapyConnectedMessageRejected =>
+      'تعذّر إرسال الرسالة. تحقّق من النص وحاول مرة أخرى.';
+
+  @override
+  String get onlineTherapyConnectedMessageInput => 'اكتب رسالة';
+
+  @override
+  String get onlineTherapyConnectedMessageOwn => 'أنت';
+
+  @override
+  String get onlineTherapyConnectedMessageDiscard => 'تجاهل المسودة';
+
+  @override
+  String get onlineTherapyConnectedMessageSent => 'تم إرسال الرسالة.';
+
+  @override
   String get autoLabel => 'آلي';
 
   @override

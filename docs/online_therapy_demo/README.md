@@ -3,8 +3,8 @@
 The Online Therapy Demo has a deterministic interview walkthrough and an
 opt-in booking screen backed by NestJS and Supabase. Both use synthetic data.
 The connected screen lists therapists, shows available slots, and books,
-lists and cancels appointments. Messaging and calls are part of the simulated
-walkthrough.
+lists and cancels appointments, and lets participants exchange messages on
+active appointments. The simulated walkthrough also includes a call demo.
 
 This is a demo, not a compliance claim. It is built to show product thinking,
 mobile UX, clean architecture, failure handling, and the path to a real
@@ -146,6 +146,12 @@ book and cancel a time. The date selector groups slots by UTC day and shows
 the appointment time in the device's local time zone. Switch to the therapist
 account to check the appointment list for that role.
 
+On an active appointment, select **Messages** from either participant account.
+The thread opens with the latest 50 messages. Refresh to see new replies.
+An unconfirmed send can be retried with its original key. The server closes
+the thread when the appointment is cancelled. A new booking creates a new
+thread. The signed-in account owns the open thread and its draft.
+
 Sign in with the synthetic administrator to see **Appointments**,
 **Therapist verification**, and **Audit feed** in the connected screen.
 Verify or revoke a therapist in the verification tab. The page refreshes the
@@ -230,11 +236,10 @@ CHECKLIST_RUN_COVERAGE=0 ./bin/checklist
 
 ## Connected roadmap
 
-The connected mobile screen covers booking, therapist verification and the
-administrator audit feed. The API supports participant-only messages for
-active appointments. The next work is a connected Flutter messaging screen
-and a short-lived video room grant tied to a confirmed appointment.
-The booking backend and Flutter SDK passed the
+The connected mobile screen covers booking, therapist verification, the
+administrator audit feed and participant messaging. The next work is a
+short-lived video room grant tied to a confirmed appointment.
+The booking and messaging paths passed the
 [local live checks](../../backend/online-therapy/README.md#test-with-a-real-local-auth-session).
 Before a hosted rollout, repeat the checks on the staging gateway, verify a
 signed device build, set audit retention, and record rollback and monitoring

@@ -65,6 +65,40 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onlineTherapyConnectedNoAppointments => 'Henüz randevu yok';
 
   @override
+  String get onlineTherapyConnectedMessages => 'Mesajlar';
+
+  @override
+  String get onlineTherapyConnectedMessagesEmpty => 'Henüz mesaj yok.';
+
+  @override
+  String get onlineTherapyConnectedMessagesUnavailable =>
+      'Bu randevunun mesajlarına erişilemiyor.';
+
+  @override
+  String get onlineTherapyConnectedMessagesLoadFailed =>
+      'Mesajlar yüklenemedi. Tekrar deneyin.';
+
+  @override
+  String get onlineTherapyConnectedMessageSendFailed =>
+      'Mesajın gönderildiği doğrulanamadı. Tekrar deneyin.';
+
+  @override
+  String get onlineTherapyConnectedMessageRejected =>
+      'Mesaj gönderilemedi. Metni kontrol edip tekrar deneyin.';
+
+  @override
+  String get onlineTherapyConnectedMessageInput => 'Mesaj yazın';
+
+  @override
+  String get onlineTherapyConnectedMessageOwn => 'Siz';
+
+  @override
+  String get onlineTherapyConnectedMessageDiscard => 'Taslağı sil';
+
+  @override
+  String get onlineTherapyConnectedMessageSent => 'Mesaj gönderildi.';
+
+  @override
   String get autoLabel => 'Otomatik';
 
   @override

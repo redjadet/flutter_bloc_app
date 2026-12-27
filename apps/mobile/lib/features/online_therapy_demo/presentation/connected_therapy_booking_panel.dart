@@ -9,16 +9,18 @@ import 'package:ilkersevim_type_safe_bloc/ilkersevim_type_safe_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ConnectedTherapyBookingPanel extends StatelessWidget {
-  const ConnectedTherapyBookingPanel({
+  const new({
     super.key,
     required this.role,
     required this.day,
     required this.onDayChanged,
+    this.onOpenMessages,
   });
 
   final TherapyRole role;
   final DateTime day;
   final ValueChanged<DateTime> onDayChanged;
+  final ValueChanged<Appointment>? onOpenMessages;
 
   bool get _client => role == TherapyRole.client;
 
@@ -137,17 +139,31 @@ class ConnectedTherapyBookingPanel extends StatelessWidget {
                 ),
                 trailing: appointment.status == AppointmentStatus.cancelled
                     ? null
-                    : TextButton(
-                        onPressed: busy
-                            ? null
-                            : () {
-                                unawaited(
-                                  context
-                                      .cubit<ClientBookingCubit>()
-                                      .cancelAppointment(appointment.id),
-                                );
-                              },
-                        child: Text(l10n.cancelButtonLabel),
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (onOpenMessages != null &&
+                              role != TherapyRole.admin)
+                            IconButton(
+                              tooltip: l10n.onlineTherapyConnectedMessages,
+                              onPressed: busy
+                                  ? null
+                                  : () => onOpenMessages!(appointment),
+                              icon: const Icon(Icons.forum_outlined),
+                            ),
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () {
+                                    unawaited(
+                                      context
+                                          .cubit<ClientBookingCubit>()
+                                          .cancelAppointment(appointment.id),
+                                    );
+                                  },
+                            child: Text(l10n.cancelButtonLabel),
+                          ),
+                        ],
                       ),
               ),
           ],

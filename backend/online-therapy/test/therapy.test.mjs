@@ -301,11 +301,13 @@ test('GET and POST /appointments/:id/messages forward rpc params', async () => {
   const requestId = randomUUID();
   const listed = await fetch(`${origin}/appointments/${appointmentId}/messages?limit=10`, withLimit({ headers: session.headers }));
   assert.equal(listed.status, 200);
+  const message = '\u00a0keep\tinterior\u2003';
+  const asciiPadding = ' \t\n\v\f\r';
   session.headers.set('idempotency-key', requestId);
   const sent = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({
     method: 'POST',
     headers: session.headers,
-    body: JSON.stringify({ body: '  keep interior  ' }),
+    body: JSON.stringify({ body: asciiPadding + message + asciiPadding }),
   }));
   assert.equal(sent.status, 200);
   assert.deepEqual(await sent.json(), { id: scenario.messageId });
@@ -317,7 +319,7 @@ test('GET and POST /appointments/:id/messages forward rpc params', async () => {
   assert.deepEqual(JSON.parse(recorded[1].body), {
     p_appointment_id: appointmentId,
     p_request_id: requestId,
-    p_body: 'keep interior',
+    p_body: message,
   });
   const defaulted = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({ headers: session.headers }));
   assert.equal(defaulted.status, 200);

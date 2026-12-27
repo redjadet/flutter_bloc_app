@@ -43,8 +43,9 @@ trimmed body returns the original message ID. A different body returns
 
 Only the current client and assigned therapist can access messages.
 Cancellation closes reading, sending and replay. A new booking for the same
-slot has a separate history. Use synthetic message text during testing. The
-connected Flutter screen will expose messages in the next phase.
+slot has a separate history. The connected Flutter screen opens the latest
+messages from an active appointment and reuses the original key when retrying
+an unconfirmed send. Use synthetic message text during testing.
 
 ## Verify
 
@@ -72,9 +73,10 @@ and PostgreSQL 17.12 on macOS. A test bridge forwarded the local Supabase
 `/auth/v1` and `/rest/v1` paths to the two services. Auth issued the tokens
 and PostgREST verified them before running the database RPCs.
 
-The [Flutter SDK smoke test](../../apps/mobile/tool/online_therapy_live_smoke_test.dart)
-signs in through Supabase and exercises the connected booking repositories.
-Set the following variables for the same disposable fixture before running it.
+The [Flutter SDK smoke tests](../../apps/mobile/tool/online_therapy_live_smoke_test.dart)
+sign in through Supabase and exercise the connected booking and messaging
+repositories. Seed a second client as an outsider, with no involvement in
+the appointment. Set these variables for the disposable fixture.
 
 | Variable | Fixture value |
 | --- | --- |
@@ -82,13 +84,15 @@ Set the following variables for the same disposable fixture before running it.
 | `THERAPY_LIVE_API_ORIGIN` | Local NestJS origin with an explicit port |
 | `THERAPY_LIVE_PUBLISHABLE_KEY` | Local Supabase publishable key |
 | `THERAPY_LIVE_EMAIL` and `THERAPY_LIVE_PASSWORD` | Synthetic client credentials for the local fixture |
+| `THERAPY_LIVE_THERAPIST_EMAIL` and `THERAPY_LIVE_THERAPIST_PASSWORD` | Synthetic assigned therapist credentials |
+| `THERAPY_LIVE_OUTSIDER_EMAIL` and `THERAPY_LIVE_OUTSIDER_PASSWORD` | Synthetic second client credentials |
 | `THERAPY_LIVE_DAY` | Seeded UTC day in `YYYY-MM-DD` format |
 
 From `apps/mobile`, run
-`flutter test --no-pub tool/online_therapy_live_smoke_test.dart`. The test
-passed with the same local services and checks booking, listing, cancellation
-and availability through the real Flutter adapters. The connected screen's
-rendering and account transitions are covered separately by widget tests.
+`flutter test --no-pub tool/online_therapy_live_smoke_test.dart`. The checks
+cover booking, listing, cancellation, availability, two-way messaging,
+replay, outsider denial and an empty thread after rebooking. Widget tests
+cover rendering and the account transitions separately.
 
 Build the container from this directory with
 `docker build -t online-therapy-demo .`. The service starts as the Node image's

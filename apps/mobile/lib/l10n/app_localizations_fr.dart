@@ -68,6 +68,41 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucun rendez-vous pour le moment';
 
   @override
+  String get onlineTherapyConnectedMessages => 'Messages';
+
+  @override
+  String get onlineTherapyConnectedMessagesEmpty =>
+      'Aucun message pour le moment.';
+
+  @override
+  String get onlineTherapyConnectedMessagesUnavailable =>
+      'Les messages de ce rendez-vous sont indisponibles.';
+
+  @override
+  String get onlineTherapyConnectedMessagesLoadFailed =>
+      'Impossible de charger les messages. Réessayez.';
+
+  @override
+  String get onlineTherapyConnectedMessageSendFailed =>
+      'L’envoi n’a pas pu être confirmé. Réessayez.';
+
+  @override
+  String get onlineTherapyConnectedMessageRejected =>
+      'Impossible d’envoyer le message. Vérifiez le texte et réessayez.';
+
+  @override
+  String get onlineTherapyConnectedMessageInput => 'Écrire un message';
+
+  @override
+  String get onlineTherapyConnectedMessageOwn => 'Vous';
+
+  @override
+  String get onlineTherapyConnectedMessageDiscard => 'Supprimer le brouillon';
+
+  @override
+  String get onlineTherapyConnectedMessageSent => 'Message envoyé.';
+
+  @override
   String get autoLabel => 'Automatique';
 
   @override
