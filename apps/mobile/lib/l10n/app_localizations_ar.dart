@@ -10,6 +10,40 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get onlineTherapyAdminVerified => 'موثّق';
+
+  @override
+  String get onlineTherapyAdminUnverified => 'غير موثّق';
+
+  @override
+  String get onlineTherapyAdminVerify => 'توثيق';
+
+  @override
+  String get onlineTherapyAdminRevoke => 'إلغاء التوثيق';
+
+  @override
+  String get onlineTherapyAdminNoCandidates => 'لا يوجد معالجون للمراجعة';
+
+  @override
+  String get onlineTherapyAdminNoEvents => 'لا توجد أحداث تدقيق بعد';
+
+  @override
+  String get onlineTherapyAdminDenied => 'يلزم وصول المسؤول';
+
+  @override
+  String get onlineTherapyAdminLoadFailed => 'تعذر تحميل عرض المسؤول أو تحديثه';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCreated => 'تم حجز الموعد';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCancelled => 'تم إلغاء الموعد';
+
+  @override
+  String get onlineTherapyAdminAuditVerificationChanged =>
+      'تم تغيير توثيق المعالج';
+
+  @override
   String get onlineTherapyConnectedTitle => 'عرض تجريبي للحجز المتصل';
 
   @override

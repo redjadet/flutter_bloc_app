@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:uuid/uuid.dart';
 import 'package:flutter_bloc_app/app/config/backend_availability.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_admin_api_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_repositories.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_page.dart';
@@ -96,6 +97,7 @@ WidgetBuilder createConnectedTherapyBuilder(RemoteBackendAuthPort auth) {
                 api,
                 const Uuid().v4,
               ),
+              admin: ConnectedTherapyAdminApiRepository(api),
               readRole: api.currentRole,
               dispose: () => dio.close(force: true),
             );

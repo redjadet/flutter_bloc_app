@@ -103,6 +103,72 @@ abstract class AppLocalizations {
     Locale('tr'),
   ];
 
+  /// No description provided for @onlineTherapyAdminVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get onlineTherapyAdminVerified;
+
+  /// No description provided for @onlineTherapyAdminUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get onlineTherapyAdminUnverified;
+
+  /// No description provided for @onlineTherapyAdminVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get onlineTherapyAdminVerify;
+
+  /// No description provided for @onlineTherapyAdminRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke verification'**
+  String get onlineTherapyAdminRevoke;
+
+  /// No description provided for @onlineTherapyAdminNoCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'No therapists to review'**
+  String get onlineTherapyAdminNoCandidates;
+
+  /// No description provided for @onlineTherapyAdminNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No audit events yet'**
+  String get onlineTherapyAdminNoEvents;
+
+  /// No description provided for @onlineTherapyAdminDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator access is required'**
+  String get onlineTherapyAdminDenied;
+
+  /// No description provided for @onlineTherapyAdminLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or update the administrator view'**
+  String get onlineTherapyAdminLoadFailed;
+
+  /// No description provided for @onlineTherapyAdminAuditBookingCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment booked'**
+  String get onlineTherapyAdminAuditBookingCreated;
+
+  /// No description provided for @onlineTherapyAdminAuditBookingCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment cancelled'**
+  String get onlineTherapyAdminAuditBookingCancelled;
+
+  /// No description provided for @onlineTherapyAdminAuditVerificationChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Therapist verification changed'**
+  String get onlineTherapyAdminAuditVerificationChanged;
+
   /// No description provided for @onlineTherapyConnectedTitle.
   ///
   /// In en, this message translates to:

@@ -39,6 +39,43 @@ Its Supabase transport fixture simulates Auth and PostgREST. The
 [PostgreSQL tests](../../docs/online_therapy_demo/README.md#local-database-test)
 exercise the SQL separately using real restricted-role database connections.
 
+### Test with a real local Auth session
+
+The [booking smoke check](scripts/smoke-live.mjs) exports
+`runBookingSmoke({apiOrigin, userA, userB, day})`. Call it with the NestJS
+loopback origin, access tokens from two signed-in synthetic clients in the
+local Supabase project, and a seeded UTC date as `YYYY-MM-DD`. Obtain the
+tokens through Auth and pass them in memory. Add the second client to the
+demo membership as a client in the disposable fixture before the test.
+
+The check races both clients for the same slot, checks the winning client's
+receipt and the other client's access, then cancels and rebooks the slot.
+It also verifies that an anonymous request is rejected. Keep the audit
+records from the test in the disposable fixture.
+
+The same check passed against native Supabase Auth 2.200.0, PostgREST 14.18
+and PostgreSQL 17.12 on macOS. A test bridge forwarded the local Supabase
+`/auth/v1` and `/rest/v1` paths to the two services. Auth issued the tokens
+and PostgREST verified them before running the database RPCs.
+
+The [Flutter SDK smoke test](../../apps/mobile/tool/online_therapy_live_smoke_test.dart)
+signs in through Supabase and exercises the connected booking repositories.
+Set the following variables for the same disposable fixture before running it.
+
+| Variable | Fixture value |
+| --- | --- |
+| `THERAPY_LIVE_SUPABASE_ORIGIN` | Local Supabase gateway origin with an explicit port |
+| `THERAPY_LIVE_API_ORIGIN` | Local NestJS origin with an explicit port |
+| `THERAPY_LIVE_PUBLISHABLE_KEY` | Local Supabase publishable key |
+| `THERAPY_LIVE_EMAIL` and `THERAPY_LIVE_PASSWORD` | Synthetic client credentials for the local fixture |
+| `THERAPY_LIVE_DAY` | Seeded UTC day in `YYYY-MM-DD` format |
+
+From `apps/mobile`, run
+`flutter test --no-pub tool/online_therapy_live_smoke_test.dart`. The test
+passed with the same local services and checks booking, listing, cancellation
+and availability through the real Flutter adapters. The connected screen's
+rendering and account transitions are covered separately by widget tests.
+
 Build the container from this directory with
 `docker build -t online-therapy-demo .`. The service starts as the Node image's
 unprivileged user. Supply runtime configuration through deployment settings.

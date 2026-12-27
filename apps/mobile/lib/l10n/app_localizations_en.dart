@@ -10,6 +10,41 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get onlineTherapyAdminVerified => 'Verified';
+
+  @override
+  String get onlineTherapyAdminUnverified => 'Unverified';
+
+  @override
+  String get onlineTherapyAdminVerify => 'Verify';
+
+  @override
+  String get onlineTherapyAdminRevoke => 'Revoke verification';
+
+  @override
+  String get onlineTherapyAdminNoCandidates => 'No therapists to review';
+
+  @override
+  String get onlineTherapyAdminNoEvents => 'No audit events yet';
+
+  @override
+  String get onlineTherapyAdminDenied => 'Administrator access is required';
+
+  @override
+  String get onlineTherapyAdminLoadFailed =>
+      'Couldn’t load or update the administrator view';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCreated => 'Appointment booked';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCancelled => 'Appointment cancelled';
+
+  @override
+  String get onlineTherapyAdminAuditVerificationChanged =>
+      'Therapist verification changed';
+
+  @override
   String get onlineTherapyConnectedTitle => 'Connected booking demo';
 
   @override

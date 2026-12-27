@@ -145,6 +145,13 @@ book and cancel a time. The date selector groups slots by UTC day and shows
 the appointment time in the device's local time zone. Switch to the therapist
 account to check the appointment list for that role.
 
+Sign in with the synthetic administrator to see **Appointments**,
+**Therapist verification**, and **Audit feed** in the connected screen.
+Verify or revoke a therapist in the verification tab. The page refreshes the
+server state and audit history after the request. The audit feed shows the
+event type, its local time and the therapist when available. If the server
+denies administrator access, the page clears the data and removes the tabs.
+
 ## Booking database
 
 The [booking migration](../../supabase/migrations/20261227120500_online_therapy_booking.sql)
@@ -222,9 +229,11 @@ CHECKLIST_RUN_COVERAGE=0 ./bin/checklist
 
 ## Connected roadmap
 
-The connected API has administrator verification and audit endpoints.
-The connected mobile screen covers the booking workflow. The next work is
-operator controls, participant-scoped messaging and a short-lived video room
-grant tied to a confirmed appointment. Before a hosted rollout, validate the
-complete flow against Supabase Auth and PostgREST with multiple synthetic
-accounts, set audit retention, and record rollback and monitoring steps.
+The connected mobile screen covers booking, therapist verification and the
+administrator audit feed. The next work is participant-scoped messaging and
+a short-lived video room grant tied to a confirmed appointment.
+The booking backend and Flutter SDK passed the
+[local live checks](../../backend/online-therapy/README.md#test-with-a-real-local-auth-session).
+Before a hosted rollout, repeat the checks on the staging gateway, verify a
+signed device build, set audit retention, and record rollback and monitoring
+steps.

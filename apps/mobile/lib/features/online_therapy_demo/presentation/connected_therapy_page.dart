@@ -4,10 +4,13 @@ import 'package:auth/auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_bloc_app/app/extensions/build_context_l10n.dart';
 import 'package:flutter_bloc_app/app/widgets/common_page_layout.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_therapy_admin_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/domain.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/repositories.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_admin_panel.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_booking_panel.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/client_booking_cubit.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/connected_therapy_admin_cubit.dart';
 import 'package:ilkersevim_type_safe_bloc/ilkersevim_type_safe_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +18,7 @@ typedef ConnectedTherapyBindings = ({
   Future<TherapyRole> Function() readRole,
   TherapistRepository therapists,
   AppointmentRepository appointments,
+  ConnectedTherapyAdminRepository admin,
   VoidCallback dispose,
 });
 
@@ -177,11 +181,24 @@ class _ConnectedTherapySessionState extends State<_ConnectedTherapySession> {
             return cubit;
           },
           child: Builder(
-            builder: (context) => ConnectedTherapyBookingPanel(
-              role: role,
-              day: _day,
-              onDayChanged: (day) => _onDayChanged(context, day),
-            ),
+            builder: (context) {
+              final bookingPanel = ConnectedTherapyBookingPanel(
+                role: role,
+                day: _day,
+                onDayChanged: (day) => _onDayChanged(context, day),
+              );
+              if (role != TherapyRole.admin) {
+                return bookingPanel;
+              }
+              return BlocProvider<ConnectedTherapyAdminCubit>(
+                create: (_) {
+                  final cubit = ConnectedTherapyAdminCubit(bindings.admin);
+                  unawaited(cubit.refresh());
+                  return cubit;
+                },
+                child: ConnectedTherapyAdminPanel(appointments: bookingPanel),
+              );
+            },
           ),
         );
       },

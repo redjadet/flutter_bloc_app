@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:auth/auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_therapy_admin_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/domain.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/repositories.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_page.dart';
@@ -15,6 +16,7 @@ void main() {
     var disposals = 0;
     final therapists = _Therapists();
     final appointments = _Appointments(auth);
+    final admin = _AdminFixture();
 
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -30,6 +32,7 @@ void main() {
         readRole: () => Future.value(TherapyRole.therapist),
         therapists: therapists,
         appointments: appointments,
+        admin: admin,
         dispose: () => disposals++,
       ),
     );
@@ -53,6 +56,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Booked'), findsOneWidget);
     expect(therapists.listReads, 0);
+    expect(admin.loads, 0);
+    expect(find.text('Therapist verification'), findsNothing);
+    expect(find.text('Audit feed'), findsNothing);
     expect(auth.cancels, 0);
 
     auth.emit(const AuthUser(id: 'acct-b', isAnonymous: false));
@@ -75,6 +81,90 @@ void main() {
     await tester.pumpAndSettle();
     expect(signIns, 2);
     expect(auth.cancels, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin verification and account switch', (tester) async {
+    final auth = _FakeAuth();
+    final therapists = _Therapists();
+    final appointments = _Appointments(auth);
+    final adminA = _AdminFixture();
+    final adminB = _AdminFixture();
+
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await auth.close();
+    });
+
+    await tester.pumpWidget(
+      _app(
+        ConnectedTherapyPage(
+          isConfigured: true,
+          authChanges: auth.authStateChanges,
+          currentUser: () => auth.currentUser,
+          onSignIn: () {},
+          createBindings: () {
+            final userId = auth.currentUser?.id;
+            return (
+              readRole: () => Future.value(
+                userId == 'acct-a' ? TherapyRole.admin : TherapyRole.therapist,
+              ),
+              therapists: therapists,
+              appointments: appointments,
+              admin: userId == 'acct-b' ? adminB : adminA,
+              dispose: () {},
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    auth.emit(const AuthUser(id: 'acct-a', isAnonymous: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Appointments'), findsWidgets);
+    expect(find.text('Therapist verification'), findsOneWidget);
+    expect(find.text('Audit feed'), findsOneWidget);
+    expect(find.text('Booked'), findsOneWidget);
+
+    await tester.tap(find.text('Therapist verification'));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo therapist'), findsOneWidget);
+    expect(find.text('Unverified'), findsOneWidget);
+
+    await tester.tap(find.text('Verify'));
+    await tester.pumpAndSettle();
+    expect(adminA.verified, isTrue);
+    expect(find.text('Revoke verification'), findsOneWidget);
+
+    await tester.tap(find.text('Audit feed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Therapist verification changed'), findsOneWidget);
+
+    await tester.tap(find.text('Therapist verification'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Revoke verification'));
+    await tester.pumpAndSettle();
+    expect(adminA.verified, isFalse);
+    expect(find.text('Unverified'), findsOneWidget);
+
+    adminA.denied = true;
+    await tester.tap(find.text('Verify'));
+    await tester.pumpAndSettle();
+    expect(find.text('Administrator access is required'), findsOneWidget);
+    expect(find.text('Therapist verification'), findsNothing);
+    expect(find.text('Audit feed'), findsNothing);
+    expect(find.text('Booked'), findsNothing);
+
+    auth.emit(const AuthUser(id: 'acct-b', isAnonymous: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo therapist'), findsNothing);
+    expect(find.text('Therapist verification changed'), findsNothing);
+    expect(find.text('Therapist verification'), findsNothing);
+    expect(find.text('Audit feed'), findsNothing);
+    expect(adminB.loads, 0);
     expect(tester.takeException(), isNull);
   });
 }
@@ -164,4 +254,51 @@ class _Appointments implements AppointmentRepository {
     required String appointmentId,
     required String reason,
   }) async => fail('unexpected cancelAppointment');
+}
+
+class _AdminFixture implements ConnectedTherapyAdminRepository {
+  static const therapistId = '11111111-1111-4111-8111-111111111111';
+
+  int loads = 0;
+  bool verified = false;
+  bool changed = false;
+  bool denied = false;
+
+  @override
+  Future<ConnectedTherapyAdminSnapshot> load() async {
+    loads++;
+    return ConnectedTherapyAdminSnapshot(
+      candidates: [
+        TherapyVerificationCandidate(
+          id: therapistId,
+          title: 'Demo therapist',
+          verified: verified,
+        ),
+      ],
+      events: changed
+          ? [
+              TherapyAdminAuditEvent(
+                id: '1',
+                occurredAt: DateTime.utc(2026, 1, 2, 3, 4, 5),
+                kind: TherapyAdminAuditKind.therapistVerificationChanged,
+                therapistId: therapistId,
+                verified: verified,
+              ),
+            ]
+          : const [],
+    );
+  }
+
+  @override
+  Future<void> setVerification({
+    required String therapistId,
+    required bool verified,
+  }) async {
+    if (denied) throw const ConnectedTherapyAdminFailure(accessDenied: true);
+    if (therapistId != _AdminFixture.therapistId) {
+      throw StateError('unknown therapist');
+    }
+    this.verified = verified;
+    changed = true;
+  }
 }

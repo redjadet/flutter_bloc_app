@@ -10,6 +10,41 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get onlineTherapyAdminVerified => 'Verificado';
+
+  @override
+  String get onlineTherapyAdminUnverified => 'No verificado';
+
+  @override
+  String get onlineTherapyAdminVerify => 'Verificar';
+
+  @override
+  String get onlineTherapyAdminRevoke => 'Revocar verificación';
+
+  @override
+  String get onlineTherapyAdminNoCandidates => 'No hay terapeutas para revisar';
+
+  @override
+  String get onlineTherapyAdminNoEvents => 'Aún no hay eventos de auditoría';
+
+  @override
+  String get onlineTherapyAdminDenied => 'Se requiere acceso de administrador';
+
+  @override
+  String get onlineTherapyAdminLoadFailed =>
+      'No se pudo cargar ni actualizar la vista de administrador';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCreated => 'Cita reservada';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCancelled => 'Cita cancelada';
+
+  @override
+  String get onlineTherapyAdminAuditVerificationChanged =>
+      'Verificación del terapeuta cambiada';
+
+  @override
   String get onlineTherapyConnectedTitle => 'Demo de reserva conectada';
 
   @override

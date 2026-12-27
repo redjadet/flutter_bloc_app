@@ -10,6 +10,42 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get onlineTherapyAdminVerified => 'Vérifié';
+
+  @override
+  String get onlineTherapyAdminUnverified => 'Non vérifié';
+
+  @override
+  String get onlineTherapyAdminVerify => 'Vérifier';
+
+  @override
+  String get onlineTherapyAdminRevoke => 'Révoquer la vérification';
+
+  @override
+  String get onlineTherapyAdminNoCandidates => 'Aucun thérapeute à examiner';
+
+  @override
+  String get onlineTherapyAdminNoEvents =>
+      'Aucun événement d’audit pour le moment';
+
+  @override
+  String get onlineTherapyAdminDenied => 'L’accès administrateur est requis';
+
+  @override
+  String get onlineTherapyAdminLoadFailed =>
+      'Impossible de charger ou de mettre à jour la vue administrateur';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCreated => 'Rendez-vous réservé';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCancelled => 'Rendez-vous annulé';
+
+  @override
+  String get onlineTherapyAdminAuditVerificationChanged =>
+      'Vérification du thérapeute modifiée';
+
+  @override
   String get onlineTherapyConnectedTitle => 'Démo de réservation connectée';
 
   @override
