@@ -122,6 +122,55 @@ export class TherapyController {
     };
   }
 
+  @Get('appointments/:id/messages')
+  async listAppointmentMessages(
+    @Headers('authorization') sessionHeader: string | undefined,
+    @Param('id') id: unknown,
+    @Query('limit') limit: unknown,
+  ) {
+    await this.gateway.verify(sessionHeader);
+    const appointmentId = this.uuid(id);
+    let parsedLimit = 50;
+    if (limit !== undefined) {
+      if (typeof limit !== 'string' || !/^(?:[1-9][0-9]?|100)$/.test(limit)) {
+        fail(400, 'invalid_input');
+      }
+      parsedLimit = Number(limit);
+    }
+    const response = await this.gateway.rpc('therapy_list_messages', sessionHeader, {
+      p_appointment_id: appointmentId,
+      p_limit: parsedLimit,
+    });
+    return this.rows(response);
+  }
+
+  @Post('appointments/:id/messages')
+  @HttpCode(200)
+  async sendAppointmentMessage(
+    @Headers('authorization') sessionHeader: string | undefined,
+    @Headers('idempotency-key') idempotencyKey: string | string[] | undefined,
+    @Param('id') id: unknown,
+    @Body() body: unknown,
+  ) {
+    await this.gateway.verify(sessionHeader);
+    const appointmentId = this.uuid(id);
+    const requestId = this.uuid(idempotencyKey);
+    const record = this.exact(body, 'body');
+    if (typeof record.body !== 'string') {
+      fail(400, 'invalid_input');
+    }
+    const messageBody = record.body.replace(/^[\x09-\x0d ]+|[\x09-\x0d ]+$/g, '');
+    if (messageBody.length === 0 || [...messageBody].length > 2000) {
+      fail(400, 'invalid_input');
+    }
+    const response = await this.gateway.rpc('therapy_send_message', sessionHeader, {
+      p_appointment_id: appointmentId,
+      p_request_id: requestId,
+      p_body: messageBody,
+    });
+    return { id: this.scalar(response) };
+  }
+
   @Get('admin/therapists')
   async verificationCandidates(@Headers('authorization') sessionHeader: string | undefined): Promise<Record<string, unknown>[]> {
     await this.gateway.verify(sessionHeader);

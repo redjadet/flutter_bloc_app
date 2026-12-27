@@ -64,6 +64,23 @@ const mock = createServer(async (req, res) => {
     if (scenario.role !== 'admin') return send(403, { code: '42501', message: 'not_authorized' });
     return send(200, scenario.audit);
   }
+  if (url === '/rest/v1/rpc/therapy_list_messages' || url === '/rest/v1/rpc/therapy_send_message') {
+    const args = JSON.parse(calls.at(-1).body);
+    if (scenario.denyAppointment) {
+      send(400, { code: 'P0001', message: 'appointment_not_found' });
+      return;
+    }
+    if (url === '/rest/v1/rpc/therapy_send_message' && scenario.replayConflict) {
+      send(400, { code: 'P0001', message: 'request_conflict' });
+      return;
+    }
+    if (url === '/rest/v1/rpc/therapy_list_messages') {
+      send(200, [{ id: scenario.messageId, appointment_id: args.p_appointment_id, sender_id: scenario.userId, body: 'listed', sent_at: '2026-01-01T00:00:00.000Z' }]);
+      return;
+    }
+    send(200, scenario.messageId);
+    return;
+  }
   return send(404, { code: 'unmocked' });
 });
 
@@ -274,4 +291,90 @@ test('invalid JSON gets a sanitized error', async () => {
   assert.deepEqual(JSON.parse(text), { code: 'invalid_input' });
   assert.equal(text.includes(malformed), false);
   assert.equal(calls.filter((entry) => String(entry.url ?? '').includes('/rest/v1/rpc/')).length, 0);
+});
+
+test('GET and POST /appointments/:id/messages forward rpc params', async () => {
+  scenario = { userId: randomUUID(), messageId: randomUUID() };
+  calls.length = 0;
+  const session = signed(scenario.userId);
+  const appointmentId = randomUUID();
+  const requestId = randomUUID();
+  const listed = await fetch(`${origin}/appointments/${appointmentId}/messages?limit=10`, withLimit({ headers: session.headers }));
+  assert.equal(listed.status, 200);
+  session.headers.set('idempotency-key', requestId);
+  const sent = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({
+    method: 'POST',
+    headers: session.headers,
+    body: JSON.stringify({ body: '  keep interior  ' }),
+  }));
+  assert.equal(sent.status, 200);
+  assert.deepEqual(await sent.json(), { id: scenario.messageId });
+  const recorded = calls.filter((call) => call.url.includes('/rest/v1/rpc/therapy_'));
+  assert.equal(recorded.length, 2);
+  assert.equal(recorded[0].url.includes('/rest/v1/rpc/therapy_list_messages'), true);
+  assert.deepEqual(JSON.parse(recorded[0].body), { p_appointment_id: appointmentId, p_limit: 10 });
+  assert.equal(recorded[1].url.includes('/rest/v1/rpc/therapy_send_message'), true);
+  assert.deepEqual(JSON.parse(recorded[1].body), {
+    p_appointment_id: appointmentId,
+    p_request_id: requestId,
+    p_body: 'keep interior',
+  });
+  const defaulted = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({ headers: session.headers }));
+  assert.equal(defaulted.status, 200);
+  const therapy = calls.filter((call) => call.url.includes('/rest/v1/rpc/therapy_'));
+  assert.equal(therapy.length, 3);
+  assert.equal(JSON.parse(therapy.at(-1).body).p_limit, 50);
+});
+
+test('invalid limit, blank body, and missing idempotency do not forward', async () => {
+  scenario = { userId: randomUUID(), messageId: randomUUID() };
+  calls.length = 0;
+  const session = signed(scenario.userId);
+  const appointmentId = randomUUID();
+  const before = calls.filter((call) => call.url.includes('/rest/v1/rpc/therapy_')).length;
+  for (const query of ['limit=0', 'limit=01', 'limit=101', 'limit=%2050', 'limit=1&limit=2', 'limit=abc']) {
+    const response = await fetch(`${origin}/appointments/${appointmentId}/messages?${query}`, withLimit({ headers: session.headers }));
+    assert.equal(response.status, 400);
+  }
+  session.headers.set('idempotency-key', randomUUID());
+  const blank = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({
+    method: 'POST',
+    headers: session.headers,
+    body: JSON.stringify({ body: ' \t\n' }),
+  }));
+  assert.equal(blank.status, 400);
+  const missingSession = signed(scenario.userId);
+  const missing = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({
+    method: 'POST',
+    headers: missingSession.headers,
+    body: JSON.stringify({ body: 'hello' }),
+  }));
+  assert.equal(missing.status, 400);
+  assert.equal(calls.filter((call) => call.url.includes('/rest/v1/rpc/therapy_')).length, before);
+});
+
+test('appointment denial is 404 and replay conflict is 409', async () => {
+  scenario = { userId: randomUUID(), messageId: randomUUID() };
+  calls.length = 0;
+  const session = signed(scenario.userId);
+  const appointmentId = randomUUID();
+  scenario.denyAppointment = true;
+  const denied = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({ headers: session.headers }));
+  assert.equal(denied.status, 404);
+  assert.deepEqual(await denied.json(), { code: 'appointment_not_found' });
+  scenario.denyAppointment = false;
+  scenario.replayConflict = true;
+  session.headers.set('idempotency-key', randomUUID());
+  const conflict = await fetch(`${origin}/appointments/${appointmentId}/messages`, withLimit({
+    method: 'POST',
+    headers: session.headers,
+    body: JSON.stringify({ body: 'hello' }),
+  }));
+  assert.equal(conflict.status, 409);
+  assert.deepEqual(await conflict.json(), { code: 'request_conflict' });
+  scenario.replayConflict = false;
+  const therapy = calls.filter((call) => call.url.includes('/rest/v1/rpc/therapy_'));
+  assert.equal(therapy.length, 2);
+  assert.equal(therapy[0].url.includes('/rest/v1/rpc/therapy_list_messages'), true);
+  assert.equal(therapy[1].url.includes('/rest/v1/rpc/therapy_send_message'), true);
 });

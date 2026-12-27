@@ -125,8 +125,9 @@ outside the core demo loop unless it is stable and low-noise. See
 
 Use an isolated local Supabase stack with Auth and PostgREST. Apply the
 [booking](../../supabase/migrations/20261227120500_online_therapy_booking.sql),
-[directory](../../supabase/migrations/20261227122000_online_therapy_therapist_directory.sql)
-and [admin audit](../../supabase/migrations/20261227123500_online_therapy_admin_audit.sql)
+[directory](../../supabase/migrations/20261227122000_online_therapy_therapist_directory.sql),
+[admin audit](../../supabase/migrations/20261227123500_online_therapy_admin_audit.sql)
+and [messaging](../../supabase/migrations/20261227221700_online_therapy_messaging.sql)
 migrations in that order. Start with a fresh local project so this demo has
 its own users and tables. Use the synthetic seed in the
 [backend setup](../../backend/online-therapy/README.md).
@@ -230,8 +231,9 @@ CHECKLIST_RUN_COVERAGE=0 ./bin/checklist
 ## Connected roadmap
 
 The connected mobile screen covers booking, therapist verification and the
-administrator audit feed. The next work is participant-scoped messaging and
-a short-lived video room grant tied to a confirmed appointment.
+administrator audit feed. The API supports participant-only messages for
+active appointments. The next work is a connected Flutter messaging screen
+and a short-lived video room grant tied to a confirmed appointment.
 The booking backend and Flutter SDK passed the
 [local live checks](../../backend/online-therapy/README.md#test-with-a-real-local-auth-session).
 Before a hosted rollout, repeat the checks on the staging gateway, verify a

@@ -7,7 +7,7 @@ slot uniqueness. Refer to the [HTTP contract](openapi.yaml) and
 
 ## Run locally
 
-Use Node.js 22 and a dedicated local Supabase project. Apply the three Online
+Use Node.js 22 and a dedicated local Supabase project. Apply the Online
 Therapy migrations in the order shown in the walkthrough. Export
 `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from that local project.
 Use the project's publishable key. Set `THERAPY_WEB_ORIGIN` to the exact
@@ -31,6 +31,20 @@ Keep sign-in details out of source control and captures.
 The migration and seed target a disposable environment. Use synthetic data
 throughout the app. The audit response includes event types and record IDs.
 It excludes cancellation reasons and contact data.
+
+## Appointment messages
+
+Use `GET /appointments/{id}/messages` to read the latest messages of an
+active appointment. `limit` defaults to 50 and accepts at most 100. The
+response is newest first. Post a JSON object with a `body` field to the
+same path. Supply a UUID `Idempotency-Key`. Reusing the key with the same
+trimmed body returns the original message ID. A different body returns
+`409 request_conflict`.
+
+Only the current client and assigned therapist can access messages.
+Cancellation closes reading, sending and replay. A new booking for the same
+slot has a separate history. Use synthetic message text during testing. The
+connected Flutter screen will expose messages in the next phase.
 
 ## Verify
 

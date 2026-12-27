@@ -168,6 +168,9 @@ test('online therapy booking', async (t) => {
       await fixture.query(fs.readFileSync(path.join(__dirname, '../migrations', migration), 'utf8'));
     }
 
+    const filename = '20261227221700_online_therapy_messaging.sql';
+    await fixture.query(fs.readFileSync(path.join(__dirname, '../migrations', filename), 'utf8'));
+
     for (const userId of [clientA, clientB, therapist, unverified, admin, outsider]) {
       await fixture.query('INSERT INTO auth.users (id) VALUES ($1)', [userId]);
     }
@@ -555,6 +558,136 @@ test('online therapy booking', async (t) => {
         ),
         'permission denied'
       );
+    });
+
+    await t.test('therapy messaging authorization, replay, and cancel lock', async () => {
+      const slotId = crypto.randomUUID();
+      await fixture.query(
+        "insert into therapy_private.slots (id, therapist_id, starts_at, ends_at) values ($1, $2, now() + interval '72 hours' + interval '41 hours', now() + interval '72 hours' + interval '42 hours')",
+        [slotId, therapist]
+      );
+      const appointmentId = await book(clientA, slotId, crypto.randomUUID());
+      const clientRequest = crypto.randomUUID();
+      const clientSend = await asRole('authenticated', clientA, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text) as id',
+        [appointmentId, clientRequest, 'hello client']
+      ));
+      const clientMessageId = clientSend.rows[0].id;
+      const replay = await asRole('authenticated', clientA, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text) as id',
+        [appointmentId, clientRequest, '  hello client  ']
+      ));
+      assert.equal(replay.rows[0].id, clientMessageId);
+      await fails(asRole('authenticated', clientA, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text) as id',
+        [appointmentId, clientRequest, 'hello changed']
+      )), 'request_conflict');
+      const therapistSend = await asRole('authenticated', therapist, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text) as id',
+        [appointmentId, crypto.randomUUID(), 'hello therapist']
+      ));
+      const clientList = await asRole('authenticated', clientA, (connection) => connection.query(
+        'select id, appointment_id, sender_id, body, sent_at from public.therapy_list_messages($1::uuid, $2::int)',
+        [appointmentId, 50]
+      ));
+      const therapistList = await asRole('authenticated', therapist, (connection) => connection.query(
+        'select id, appointment_id, sender_id, body, sent_at from public.therapy_list_messages($1::uuid)',
+        [appointmentId]
+      ));
+      assert.equal(clientList.rows[0].id, therapistSend.rows[0].id);
+      assert.equal(clientList.rows[0].sender_id, therapist);
+      assert.equal(clientList.rows[1].id, clientMessageId);
+      assert.equal(clientList.rows[1].sender_id, clientA);
+      assert.equal(therapistList.rowCount, 2);
+      const stored = await fixture.query(
+        'select id, sender_id from therapy_private.appointment_messages where appointment_id = $1 order by sent_at desc, id desc',
+        [appointmentId]
+      );
+      assert.equal(stored.rows[0].sender_id, therapist);
+      assert.equal(stored.rows[1].sender_id, clientA);
+      for (const actor of [clientB, admin, unverified]) {
+        await fails(asRole('authenticated', actor, (connection) => connection.query(
+          'select * from public.therapy_list_messages($1::uuid)', [appointmentId]
+        )), 'appointment_not_found');
+        await fails(asRole('authenticated', actor, (connection) => connection.query(
+          'select public.therapy_send_message($1::uuid, $2::uuid, $3::text)',
+          [appointmentId, crypto.randomUUID(), 'nope']
+        )), 'appointment_not_found');
+      }
+      await fails(asRole('authenticated', outsider, (connection) => connection.query(
+        'select * from public.therapy_list_messages($1::uuid)', [appointmentId]
+      )), 'not_authorized');
+      await fails(asRole('authenticated', outsider, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text)',
+        [appointmentId, crypto.randomUUID(), 'nope']
+      )), 'not_authorized');
+      await fails(asRole('anon', null, (connection) => connection.query(
+        'select * from public.therapy_list_messages($1::uuid)', [appointmentId]
+      )), 'permission denied');
+      await fails(asRole('anon', null, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text)',
+        [appointmentId, crypto.randomUUID(), 'nope']
+      )), 'permission denied');
+      await fails(asRole('authenticated', clientA, (connection) => connection.query(
+        'select id from therapy_private.appointment_messages'
+      )), 'permission denied');
+      await fails(asRole('authenticated', clientA, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text)',
+        [appointmentId, crypto.randomUUID(), '   ']
+      )), 'invalid_input');
+      await fails(asRole('authenticated', clientA, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text)',
+        [appointmentId, crypto.randomUUID(), 'x'.repeat(2001)]
+      )), 'invalid_input');
+      await fails(asRole('authenticated', clientA, (connection) => connection.query(
+        'select * from public.therapy_list_messages($1::uuid, $2::int)',
+        [appointmentId, 0]
+      )), 'invalid_input');
+      await asRole('authenticated', admin, async (connection) => {
+        await connection.query('begin');
+        const locker = await connection.query('select pg_backend_pid() as pid');
+        await connection.query('select public.therapy_cancel($1::uuid, $2::text)', [appointmentId, 'concurrency']);
+        let settled = false;
+        const pending = asRole('authenticated', clientA, (clientConnection) => clientConnection.query(
+          'select public.therapy_send_message($1::uuid, $2::uuid, $3::text)',
+          [appointmentId, crypto.randomUUID(), 'blocked send']
+        ));
+        pending.then(() => { settled = true; }, () => { settled = true; });
+        let blocked = false;
+        for (let attempt = 0; attempt < 40 && !blocked; attempt += 1) {
+          const waiting = await fixture.query(
+            'select pid from pg_stat_activity where $1::int = any(pg_blocking_pids(pid))',
+            [locker.rows[0].pid]
+          );
+          blocked = waiting.rowCount > 0;
+          if (!blocked) await fixture.query('select pg_sleep(0.01)');
+        }
+        assert.equal(blocked, true);
+        assert.equal(settled, false);
+        await connection.query('commit');
+        await fails(pending, 'appointment_not_found');
+      });
+      const blockedRows = await fixture.query(
+        'select id from therapy_private.appointment_messages where appointment_id = $1 and body = $2',
+        [appointmentId, 'blocked send']
+      );
+      assert.equal(blockedRows.rowCount, 0);
+      await fails(asRole('authenticated', clientA, (connection) => connection.query(
+        'select public.therapy_send_message($1::uuid, $2::uuid, $3::text) as id',
+        [appointmentId, clientRequest, 'hello client']
+      )), 'appointment_not_found');
+      await fails(asRole('authenticated', therapist, (connection) => connection.query(
+        'select * from public.therapy_list_messages($1::uuid)', [appointmentId]
+      )), 'appointment_not_found');
+      const appointmentB = await book(clientB, slotId, crypto.randomUUID());
+      const freshClient = await asRole('authenticated', clientB, (connection) => connection.query(
+        'select * from public.therapy_list_messages($1::uuid)', [appointmentB]
+      ));
+      const freshTherapist = await asRole('authenticated', therapist, (connection) => connection.query(
+        'select * from public.therapy_list_messages($1::uuid)', [appointmentB]
+      ));
+      assert.equal(freshClient.rowCount, 0);
+      assert.equal(freshTherapist.rowCount, 0);
     });
   } finally {
     await fixture.end();

@@ -17,7 +17,9 @@ export type TherapyRpc =
   | 'therapy_cancel'
   | 'therapy_verification_candidates'
   | 'therapy_audit'
-  | 'therapy_set_therapist_verified';
+  | 'therapy_set_therapist_verified'
+  | 'therapy_list_messages'
+  | 'therapy_send_message';
 
 const AUTH_SCHEME = 'bearer';
 const REQUEST_TIMEOUT_MS = 10_000;
