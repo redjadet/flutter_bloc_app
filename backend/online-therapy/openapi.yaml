@@ -95,6 +95,51 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "503": {$ref: "#/components/responses/Upstream"}
+  /appointments/{id}/video-access:
+    post:
+      operationId: issueVideoAccess
+      summary: Issue a short-lived appointment participant grant
+      description: The grant is for the simulation and does not admit a user to a video provider. It is bound to the caller and expires within five minutes or at the appointment end, whichever comes first. Repeated requests reuse an unexpired grant.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Grant issued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [grantId, expiresAt]
+                properties:
+                  grantId: {type: string, format: uuid}
+                  expiresAt: {type: string, format: date-time}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /video-access/{id}/validate:
+    post:
+      operationId: validateVideoAccess
+      summary: Validate the caller's simulation grant
+      description: Rejects expired grants and cancelled appointments. It does not control a video provider.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Grant valid
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid]
+                properties:
+                  valid: {const: true}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Upstream"}
   /appointments/{id}/messages:
     get:
       operationId: listAppointmentMessages

@@ -47,6 +47,20 @@ slot has a separate history. The connected Flutter screen opens the latest
 messages from an active appointment and reuses the original key when retrying
 an unconfirmed send. Use synthetic message text during testing.
 
+## Simulation video access
+
+`POST /appointments/{id}/video-access` issues a grant for the signed-in
+client or assigned therapist. It expires after five minutes or at the slot
+end, whichever comes first. `POST /video-access/{id}/validate` validates it
+for the same participant. Both calls reject a cancelled appointment. The
+validation call also rejects an expired grant or an ended appointment.
+Repeated requests reuse the participant's unexpired grant. Once it expires,
+the next request replaces its ID and expiry in the same record.
+
+These endpoints prepare the server-side simulation contract. The Flutter call
+flow does not consume them yet. They do not issue provider credentials or
+control admission to a real video room.
+
 ## Verify
 
 `npm test` builds TypeScript and exercises the API over loopback HTTP.

@@ -19,6 +19,7 @@ All Supabase schema changes are documented here. Apply migrations via MCP
 | `supabase/migrations/20261227122000_online_therapy_therapist_directory.sql` | Pending | Adds the verified therapist directory and current demo role RPC. | Online Therapy booking migration. |
 | `supabase/migrations/20261227123500_online_therapy_admin_audit.sql` | Pending | Administrator verification and bounded audit history. Booking and cancellation record events in the same transaction. | Online Therapy directory migration. |
 | `supabase/migrations/20261227221700_online_therapy_messaging.sql` | Pending | Private messages belonging to an active appointment. Only the current client and assigned therapist can read or send. | Online Therapy admin audit migration. |
+| `supabase/migrations/20261228010000_online_therapy_video_access.sql` | Pending | Participant-bound simulation grants with expiry and cancellation checks. | Online Therapy messaging migration. |
 
 - Doc copy (first migration): `docs/offline_first/supabase_iot_demo_user_id_migration.sql`.
 - The earlier IoT migrations include rerun guards. Apply the booking migration once on a fresh schema.

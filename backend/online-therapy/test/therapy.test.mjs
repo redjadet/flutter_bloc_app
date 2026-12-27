@@ -52,6 +52,14 @@ const mock = createServer(async (req, res) => {
     if (scenario.missing) return send(404, { code: 'P0001', message: 'appointment_not_found' });
     return send(200, scenario.bookingId);
   }
+  if (url === '/rest/v1/rpc/therapy_issue_video_access') {
+    if (scenario.denyAppointment) return send(400, { code: 'P0001', message: 'appointment_not_found' });
+    return send(200, scenario.grants);
+  }
+  if (url === '/rest/v1/rpc/therapy_validate_video_access') {
+    if (scenario.denyAppointment) return send(400, { code: 'P0001', message: 'appointment_not_found' });
+    return send(200, scenario.validGrant);
+  }
   if (url.startsWith('/rest/v1/rpc/therapy_verification_candidates')) {
     if (scenario.role !== 'admin') return send(403, { code: '42501', message: 'not_authorized' });
     return send(200, scenario.candidates);
@@ -95,6 +103,37 @@ origin = `http://127.0.0.1:${app.getHttpServer().address().port}`;
 after(async () => {
   await app.close();
   await new Promise((resolve, reject) => mock.close((err) => err ? reject(err) : resolve()));
+});
+
+test('video access routes forward authenticated requests and fail closed', async () => {
+  const appointmentId = randomUUID();
+  const grantId = randomUUID();
+  const expiresAt = '2027-01-01T00:00:00Z';
+  const { headers } = signed(randomUUID());
+  scenario = { userId: randomUUID(), grants: [{ grant_id: grantId, expires_at: expiresAt }], validGrant: true };
+  calls.length = 0;
+  let response = await fetch(`${origin}/appointments/${appointmentId}/video-access`, withLimit({ method: 'POST', headers }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { grantId, expiresAt });
+  assert.deepEqual(JSON.parse(calls.at(-1).body), { p_appointment_id: appointmentId });
+  response = await fetch(`${origin}/video-access/${grantId}/validate`, withLimit({ method: 'POST', headers }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { valid: true });
+  assert.deepEqual(JSON.parse(calls.at(-1).body), { p_grant_id: grantId });
+  scenario.denyAppointment = true;
+  response = await fetch(`${origin}/video-access/${grantId}/validate`, withLimit({ method: 'POST', headers }));
+  assert.equal(response.status, 404);
+  scenario.denyAppointment = false;
+  scenario.validGrant = false;
+  response = await fetch(`${origin}/video-access/${grantId}/validate`, withLimit({ method: 'POST', headers }));
+  assert.equal(response.status, 503);
+  scenario.grants = [{ grant_id: grantId, expires_at: 'invalid' }];
+  response = await fetch(`${origin}/appointments/${appointmentId}/video-access`, withLimit({ method: 'POST', headers }));
+  assert.equal(response.status, 503);
+  response = await fetch(`${origin}/appointments/not-a-uuid/video-access`, withLimit({ method: 'POST', headers }));
+  assert.equal(response.status, 400);
+  response = await fetch(`${origin}/video-access/${grantId}/validate`, withLimit({ method: 'POST' }));
+  assert.equal(response.status, 401);
 });
 
 test('no auth stays local', async () => {

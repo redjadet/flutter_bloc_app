@@ -19,7 +19,9 @@ export type TherapyRpc =
   | 'therapy_audit'
   | 'therapy_set_therapist_verified'
   | 'therapy_list_messages'
-  | 'therapy_send_message';
+  | 'therapy_send_message'
+  | 'therapy_issue_video_access'
+  | 'therapy_validate_video_access';
 
 const AUTH_SCHEME = 'bearer';
 const REQUEST_TIMEOUT_MS = 10_000;

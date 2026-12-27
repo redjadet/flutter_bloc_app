@@ -186,6 +186,38 @@ export class TherapyController {
     return { id: this.scalar(response) };
   }
 
+  @Post('appointments/:id/video-access')
+  @HttpCode(200)
+  async issueVideoAccess(
+    @Headers('authorization') sessionHeader: string | undefined,
+    @Param('id') id: unknown,
+  ): Promise<{ grantId: string; expiresAt: string }> {
+    await this.gateway.verify(sessionHeader);
+    const rows = this.rows(await this.gateway.rpc('therapy_issue_video_access', sessionHeader, {
+      p_appointment_id: this.uuid(id),
+    }));
+    if (rows.length !== 1) fail(503, 'upstream_unavailable');
+    const row = rows[0];
+    if (!row || typeof row.expires_at !== 'string' || !Number.isFinite(Date.parse(row.expires_at))) {
+      fail(503, 'upstream_unavailable');
+    }
+    return { grantId: this.scalar(row.grant_id), expiresAt: row.expires_at };
+  }
+
+  @Post('video-access/:id/validate')
+  @HttpCode(200)
+  async validateVideoAccess(
+    @Headers('authorization') sessionHeader: string | undefined,
+    @Param('id') id: unknown,
+  ): Promise<{ valid: true }> {
+    await this.gateway.verify(sessionHeader);
+    const result = await this.gateway.rpc('therapy_validate_video_access', sessionHeader, {
+      p_grant_id: this.uuid(id),
+    });
+    if (result !== true) fail(503, 'upstream_unavailable');
+    return { valid: true };
+  }
+
   @Get('admin/therapists')
   async verificationCandidates(@Headers('authorization') sessionHeader: string | undefined): Promise<Record<string, unknown>[]> {
     await this.gateway.verify(sessionHeader);

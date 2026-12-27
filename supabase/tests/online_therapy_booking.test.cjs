@@ -170,6 +170,7 @@ test('online therapy booking', async (t) => {
 
     const filename = '20261227221700_online_therapy_messaging.sql';
     await fixture.query(fs.readFileSync(path.join(__dirname, '../migrations', filename), 'utf8'));
+    await fixture.query(fs.readFileSync(path.join(__dirname, '../migrations/20261228010000_online_therapy_video_access.sql'), 'utf8'));
 
     for (const userId of [clientA, clientB, therapist, unverified, admin, outsider]) {
       await fixture.query('INSERT INTO auth.users (id) VALUES ($1)', [userId]);
@@ -688,6 +689,178 @@ test('online therapy booking', async (t) => {
       ));
       assert.equal(freshClient.rowCount, 0);
       assert.equal(freshTherapist.rowCount, 0);
+    });
+    await t.test('video grants require a current appointment participant and expire', async () => {
+      const slotId = crypto.randomUUID();
+      await fixture.query(
+        `INSERT INTO therapy_private.slots (id, therapist_id, starts_at, ends_at)
+         VALUES ($1, $2, now() + interval '20 hours', now() + interval '21 hours')`,
+        [slotId, therapist],
+      );
+      const appointmentId = await book(clientA, slotId, crypto.randomUUID());
+      const issue = (userId) => asRole('authenticated', userId, (connection) => connection.query(
+        'SELECT * FROM public.therapy_issue_video_access($1::uuid)', [appointmentId],
+      ));
+      const validate = (userId, grantId) => asRole('authenticated', userId, (connection) => connection.query(
+        'SELECT public.therapy_validate_video_access($1::uuid) AS valid', [grantId],
+      ));
+      const clientGrant = (await issue(clientA)).rows[0];
+      const therapistGrant = (await issue(therapist)).rows[0];
+      assert.equal((await issue(clientA)).rows[0].grant_id, clientGrant.grant_id);
+      const retries = await Promise.all([issue(clientA), issue(clientA)]);
+      for (const retry of retries) assert.equal(retry.rows[0].grant_id, clientGrant.grant_id);
+      const grants = await fixture.query(
+        'SELECT count(*)::int AS count FROM therapy_private.video_access_grants WHERE appointment_id = $1 AND participant_id = $2',
+        [appointmentId, clientA],
+      );
+      assert.equal(grants.rows[0].count, 1);
+      assert.ok(clientGrant.expires_at.getTime() > Date.now());
+      assert.ok(clientGrant.expires_at.getTime() <= Date.now() + 300000);
+      assert.equal((await validate(clientA, clientGrant.grant_id)).rows[0].valid, true);
+      assert.equal((await validate(therapist, therapistGrant.grant_id)).rows[0].valid, true);
+      for (const query of [
+        ['SELECT * FROM public.therapy_issue_video_access($1::uuid)', appointmentId],
+        ['SELECT public.therapy_validate_video_access($1::uuid)', clientGrant.grant_id],
+      ]) {
+        await asRole('authenticated', clientA, async (connection) => {
+          await connection.query('BEGIN');
+          const locker = await connection.query('SELECT pg_backend_pid() AS pid');
+          await connection.query(query[0], [query[1]]);
+          const pending = withDatabase((other) => other.query(
+            'UPDATE therapy_private.slots SET ends_at = ends_at WHERE id = $1', [slotId],
+          ));
+          let blocked = false;
+          for (let attempt = 0; attempt < 40 && !blocked; attempt += 1) {
+            const waiting = await fixture.query(
+              'SELECT pid FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))',
+              [locker.rows[0].pid],
+            );
+            blocked = waiting.rowCount > 0;
+            if (!blocked) await fixture.query('SELECT pg_sleep(0.01)');
+          }
+          assert.equal(blocked, true);
+          await connection.query('COMMIT');
+          assert.equal((await pending).rowCount, 1);
+        });
+      }
+      for (const userId of [clientB, admin, unverified]) {
+        await fails(issue(userId), 'appointment_not_found');
+        await fails(validate(userId, clientGrant.grant_id), 'appointment_not_found');
+      }
+      await fails(validate(therapist, clientGrant.grant_id), 'appointment_not_found');
+      await fails(asRole('anon', null, (connection) => connection.query(
+        'SELECT * FROM public.therapy_issue_video_access($1::uuid)', [appointmentId],
+      )), 'permission denied');
+      await fails(asRole('authenticated', clientA, (connection) => connection.query(
+        'SELECT * FROM therapy_private.video_access_grants',
+      )), 'permission denied');
+      await fixture.query(
+        `UPDATE therapy_private.slots SET starts_at = now() - interval '30 minutes',
+          ends_at = now() + interval '1 minute' WHERE id = $1`, [slotId],
+      );
+      await fixture.query('UPDATE therapy_private.video_access_grants SET expires_at = now() WHERE id = $1', [clientGrant.grant_id]);
+      const cappedGrant = (await issue(clientA)).rows[0];
+      assert.notEqual(cappedGrant.grant_id, clientGrant.grant_id);
+      await fails(validate(clientA, clientGrant.grant_id), 'appointment_not_found');
+      const slotEnd = (await fixture.query('SELECT ends_at FROM therapy_private.slots WHERE id = $1', [slotId])).rows[0].ends_at;
+      assert.equal(cappedGrant.expires_at.getTime(), slotEnd.getTime());
+      await fixture.query(
+        `UPDATE therapy_private.slots SET starts_at = now() - interval '1 hour',
+          ends_at = now() - interval '30 minutes' WHERE id = $1`, [slotId],
+      );
+      await fails(issue(clientA), 'appointment_not_found');
+      await fails(validate(clientA, cappedGrant.grant_id), 'appointment_not_found');
+      await fixture.query(
+        `UPDATE therapy_private.slots SET starts_at = now() + interval '20 hours',
+          ends_at = now() + interval '21 hours' WHERE id = $1`, [slotId],
+      );
+      await fixture.query("UPDATE therapy_private.members SET role = 'admin' WHERE user_id = $1", [clientA]);
+      await fails(validate(clientA, cappedGrant.grant_id), 'appointment_not_found');
+      await fixture.query("UPDATE therapy_private.members SET role = 'client' WHERE user_id = $1", [clientA]);
+      const waitingGrant = (await issue(clientA)).rows[0];
+      await fixture.query("UPDATE therapy_private.video_access_grants SET expires_at = clock_timestamp() + interval '1 second' WHERE id = $1", [waitingGrant.grant_id]);
+      await fixture.query('BEGIN');
+      const locker = await fixture.query('SELECT pg_backend_pid() AS pid');
+      await fixture.query('SELECT id FROM therapy_private.appointments WHERE id = $1 FOR UPDATE', [appointmentId]);
+      const pendingExpiry = validate(clientA, waitingGrant.grant_id);
+      let expiryBlocked = false;
+      for (let attempt = 0; attempt < 40 && !expiryBlocked; attempt += 1) {
+        await fixture.query('SELECT pg_stat_clear_snapshot()');
+        const waiting = await fixture.query(
+          'SELECT pid FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))',
+          [locker.rows[0].pid],
+        );
+        expiryBlocked = waiting.rowCount > 0;
+        if (!expiryBlocked) await fixture.query('SELECT pg_sleep(0.01)');
+      }
+      assert.equal(expiryBlocked, true);
+      await fixture.query('SELECT pg_sleep(1.1)');
+      await fixture.query('COMMIT');
+      await fails(pendingExpiry, 'appointment_not_found');
+      await fixture.query('UPDATE therapy_private.video_access_grants SET expires_at = now() WHERE id = $1', [clientGrant.grant_id]);
+      await fails(validate(clientA, clientGrant.grant_id), 'appointment_not_found');
+      await asRole('authenticated', admin, async (connection) => {
+        await connection.query('BEGIN');
+        const locker = await connection.query('SELECT pg_backend_pid() AS pid');
+        await connection.query('SELECT public.therapy_cancel($1::uuid, $2::text)', [appointmentId, 'cancelled']);
+        const pendingIssue = issue(clientA);
+        let blocked = 0;
+        for (let attempt = 0; attempt < 40 && blocked < 1; attempt += 1) {
+          const waiting = await fixture.query(
+            'SELECT pid FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))',
+            [locker.rows[0].pid],
+          );
+          blocked = waiting.rowCount;
+          if (blocked < 1) await fixture.query('SELECT pg_sleep(0.01)');
+        }
+        assert.equal(blocked, 1);
+        await connection.query('ROLLBACK');
+        assert.equal((await pendingIssue).rowCount, 1);
+        await connection.query('BEGIN');
+        await connection.query('SELECT public.therapy_cancel($1::uuid, $2::text)', [appointmentId, 'cancelled']);
+        const pendingValidation = validate(therapist, therapistGrant.grant_id);
+        blocked = 0;
+        for (let attempt = 0; attempt < 40 && blocked < 1; attempt += 1) {
+          const waiting = await fixture.query(
+            'SELECT pid FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))',
+            [locker.rows[0].pid],
+          );
+          blocked = waiting.rowCount;
+          if (blocked < 1) await fixture.query('SELECT pg_sleep(0.01)');
+        }
+        assert.equal(blocked, 1);
+        await connection.query('COMMIT');
+        await fails(pendingValidation, 'appointment_not_found');
+      });
+      await fails(issue(clientA), 'appointment_not_found');
+      await fails(validate(therapist, therapistGrant.grant_id), 'appointment_not_found');
+      const otherSlot = crypto.randomUUID();
+      await fixture.query(
+        `INSERT INTO therapy_private.slots (id, therapist_id, starts_at, ends_at)
+         VALUES ($1, $2, now() + interval '22 hours', now() + interval '23 hours')`,
+        [otherSlot, therapist],
+      );
+      const otherAppointment = await book(clientA, otherSlot, crypto.randomUUID());
+      await asRole('authenticated', admin, async (connection) => {
+        await connection.query('BEGIN');
+        const locker = await connection.query('SELECT pg_backend_pid() AS pid');
+        await connection.query('SELECT public.therapy_cancel($1::uuid, $2::text)', [otherAppointment, 'cancelled']);
+        const pending = asRole('authenticated', clientA, (clientConnection) => clientConnection.query(
+          'SELECT * FROM public.therapy_issue_video_access($1::uuid)', [otherAppointment],
+        ));
+        let blocked = false;
+        for (let attempt = 0; attempt < 40 && !blocked; attempt += 1) {
+          const waiting = await fixture.query(
+            'SELECT pid FROM pg_stat_activity WHERE $1::int = ANY(pg_blocking_pids(pid))',
+            [locker.rows[0].pid],
+          );
+          blocked = waiting.rowCount > 0;
+          if (!blocked) await fixture.query('SELECT pg_sleep(0.01)');
+        }
+        assert.equal(blocked, true);
+        await connection.query('COMMIT');
+        await fails(pending, 'appointment_not_found');
+      });
     });
   } finally {
     await fixture.end();

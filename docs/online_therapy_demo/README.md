@@ -126,8 +126,9 @@ outside the core demo loop unless it is stable and low-noise. See
 Use an isolated local Supabase stack with Auth and PostgREST. Apply the
 [booking](../../supabase/migrations/20261227120500_online_therapy_booking.sql),
 [directory](../../supabase/migrations/20261227122000_online_therapy_therapist_directory.sql),
-[admin audit](../../supabase/migrations/20261227123500_online_therapy_admin_audit.sql)
-and [messaging](../../supabase/migrations/20261227221700_online_therapy_messaging.sql)
+[admin audit](../../supabase/migrations/20261227123500_online_therapy_admin_audit.sql),
+[messaging](../../supabase/migrations/20261227221700_online_therapy_messaging.sql),
+and [video access](../../supabase/migrations/20261228010000_online_therapy_video_access.sql)
 migrations in that order. Start with a fresh local project so this demo has
 its own users and tables. Use the synthetic seed in the
 [backend setup](../../backend/online-therapy/README.md).
