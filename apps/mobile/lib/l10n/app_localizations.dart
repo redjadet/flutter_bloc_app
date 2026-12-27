@@ -103,6 +103,42 @@ abstract class AppLocalizations {
     Locale('tr'),
   ];
 
+  /// No description provided for @onlineTherapyConnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected booking demo'**
+  String get onlineTherapyConnectedTitle;
+
+  /// No description provided for @onlineTherapyConnectedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected booking needs a configured demo backend and Supabase sign-in'**
+  String get onlineTherapyConnectedUnavailable;
+
+  /// No description provided for @onlineTherapyConnectedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or update bookings. Try again'**
+  String get onlineTherapyConnectedLoadFailed;
+
+  /// No description provided for @onlineTherapyConnectedDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability date (UTC)'**
+  String get onlineTherapyConnectedDate;
+
+  /// No description provided for @onlineTherapyConnectedNoSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'No available times for this date'**
+  String get onlineTherapyConnectedNoSlots;
+
+  /// No description provided for @onlineTherapyConnectedNoAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'No appointments yet'**
+  String get onlineTherapyConnectedNoAppointments;
+
   /// Label for choosing automatic behaviour, such as using the system theme
   ///
   /// In en, this message translates to:

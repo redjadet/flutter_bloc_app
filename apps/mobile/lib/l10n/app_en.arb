@@ -1,4 +1,10 @@
 {
+  "onlineTherapyConnectedTitle": "Connected booking demo",
+  "onlineTherapyConnectedUnavailable": "Connected booking needs a configured demo backend and Supabase sign-in",
+  "onlineTherapyConnectedLoadFailed": "Couldn’t load or update bookings. Try again",
+  "onlineTherapyConnectedDate": "Availability date (UTC)",
+  "onlineTherapyConnectedNoSlots": "No available times for this date",
+  "onlineTherapyConnectedNoAppointments": "No appointments yet",
   "@@locale": "en",
   "autoLabel": "Auto",
   "@autoLabel": {

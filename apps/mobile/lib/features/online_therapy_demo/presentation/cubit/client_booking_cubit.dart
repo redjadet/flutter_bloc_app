@@ -11,20 +11,25 @@ export 'client_booking_state.dart';
 part 'client_booking_cubit_loaders.part.dart';
 
 class ClientBookingCubit extends Cubit<ClientBookingState> {
-  new({required this._therapists, required this._appointments})
-    : super(
-        const ClientBookingState(
-          isBusy: false,
-          therapists: <TherapistProfile>[],
-          availability: <AvailabilitySlot>[],
-          appointments: <Appointment>[],
-        ),
-      );
+  new({
+    required this._therapists,
+    required this._appointments,
+    DateTime Function()? availabilityDay,
+  }) : _availabilityDay = availabilityDay ?? _defaultAvailabilityDay,
+       super(
+         const ClientBookingState(
+           isBusy: false,
+           therapists: <TherapistProfile>[],
+           availability: <AvailabilitySlot>[],
+           appointments: <Appointment>[],
+         ),
+       );
 
   final TherapistRepository _therapists;
   final AppointmentRepository _appointments;
   final RequestIdGuard _operationGuard = RequestIdGuard();
-  static final DateTime _demoAvailabilityDate = DateTime.utc(2026, 4, 22);
+  static DateTime _defaultAvailabilityDay() => DateTime.utc(2026, 4, 22);
+  final DateTime Function() _availabilityDay;
 
   bool _isRequestStillActive(int requestId) =>
       !isClosed && _operationGuard.isCurrent(requestId);
@@ -111,7 +116,7 @@ class ClientBookingCubit extends Cubit<ClientBookingState> {
     try {
       final slots = await _therapists.listAvailability(
         therapistId: therapistId,
-        date: _demoAvailabilityDate,
+        date: _availabilityDay(),
       );
       if (!_isRequestStillActive(requestId)) return;
       if (state.selectedTherapistId != therapistId) {
@@ -161,6 +166,7 @@ class ClientBookingCubit extends Cubit<ClientBookingState> {
         therapistId: slot.therapistId,
         startAt: slot.startAt,
         endAt: slot.endAt,
+        slotId: slot.id,
       );
       // Appointment was created even if a newer request superseded this one.
       if (!_isRequestStillActive(requestId)) return true;

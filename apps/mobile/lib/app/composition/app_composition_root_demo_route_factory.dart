@@ -5,6 +5,7 @@ import 'package:feature_flags/feature_flags.dart';
 import 'package:flutter_bloc_app/app/analytics/analytics_consent_repository.dart';
 import 'package:flutter_bloc_app/app/analytics/in_memory_product_analytics.dart';
 import 'package:flutter_bloc_app/app/analytics/product_analytics.dart';
+import 'package:flutter_bloc_app/app/composition/connected_therapy_builder.dart';
 import 'package:flutter_bloc_app/app/composition/injector.dart';
 import 'package:flutter_bloc_app/app/composition/injector_factories.dart';
 import 'package:flutter_bloc_app/app/composition/native_security_showcase_cubit_factory.dart';
@@ -157,6 +158,9 @@ DemoRouteFactory resolveDemoRouteFactory({
       therapists: getIt<TherapistRepository>(),
       appointments: getIt<AppointmentRepository>(),
       admin: getIt<TherapyAdminRepository>(),
+      connectedBuilder: createConnectedTherapyBuilder(
+        getIt<RemoteBackendAuthPort>(),
+      ),
       audit: getIt<AuditRepository>(),
       messaging: getIt<TherapyMessagingRepository>(),
       calls: getIt<TherapyCallRepository>(),

@@ -121,6 +121,7 @@ class _ThrowingAppointmentRepository implements AppointmentRepository {
     required String therapistId,
     required DateTime startAt,
     required DateTime endAt,
+    String? slotId,
   }) async {
     throw StateError('boom');
   }
@@ -144,6 +145,7 @@ class _NoopAppointmentRepository implements AppointmentRepository {
     required String therapistId,
     required DateTime startAt,
     required DateTime endAt,
+    String? slotId,
   }) {
     throw UnimplementedError();
   }

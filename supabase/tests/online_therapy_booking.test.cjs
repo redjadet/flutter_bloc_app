@@ -1,0 +1,562 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { Client } = require('pg');
+
+const socket = process.env.THERAPY_TEST_SOCKET;
+if (!socket || !path.isAbsolute(socket)) {
+  throw new Error('THERAPY_TEST_SOCKET must be an absolute local unix socket directory');
+}
+
+const config = {
+  host: socket,
+  port: 54789,
+  database: 'postgres',
+  user: 'postgres',
+  ssl: false,
+  connectionTimeoutMillis: 5000,
+  query_timeout: 5000,
+};
+
+const clientA = crypto.randomUUID();
+const clientB = crypto.randomUUID();
+const therapist = crypto.randomUUID();
+const unverified = crypto.randomUUID();
+const admin = crypto.randomUUID();
+const outsider = crypto.randomUUID();
+
+const slots = {};
+
+async function openConnection() {
+  const connection = new Client(config);
+  await connection.connect();
+  await connection.query("SET statement_timeout TO '5s'");
+  return connection;
+}
+
+async function withDatabase(work) {
+  const connection = await openConnection();
+  try {
+    return await work(connection);
+  } finally {
+    await connection.end();
+  }
+}
+
+async function asRole(role, userId, work) {
+  return withDatabase(async (connection) => {
+    if (role === 'anon') {
+      await connection.query('SET ROLE anon');
+    } else {
+      await connection.query('SET ROLE authenticated');
+    }
+    if (userId) {
+      await connection.query(
+        "SELECT set_config('request.jwt.claim.sub', $1, false)",
+        [userId],
+      );
+    }
+    return work(connection);
+  });
+}
+
+async function book(userId, slotId, requestId) {
+  return asRole('authenticated', userId, async (connection) => {
+    const result = await connection.query(
+      'SELECT public.therapy_book($1::uuid, $2::uuid) AS id',
+      [slotId, requestId],
+    );
+    return result.rows[0].id;
+  });
+}
+
+async function cancel(userId, appointmentId, reason) {
+  return asRole('authenticated', userId, async (connection) => {
+    const result = await connection.query(
+      'SELECT public.therapy_cancel($1::uuid, $2::text) AS id',
+      [appointmentId, reason],
+    );
+    return result.rows[0].id;
+  });
+}
+
+async function listAppointments(userId) {
+  return asRole('authenticated', userId, async (connection) => {
+    const result = await connection.query(
+      'SELECT * FROM public.therapy_appointments()',
+    );
+    return result.rows;
+  });
+}
+
+async function availability(userId, therapistId, day) {
+  return asRole('authenticated', userId, async (connection) => {
+    const result = await connection.query(
+      'SELECT * FROM public.therapy_availability($1::uuid, $2::date)',
+      [therapistId, day],
+    );
+    return result.rows;
+  });
+}
+
+async function fails(promise, token) {
+  await assert.rejects(promise, (error) => {
+    assert.ok(String(error.message).includes(token), String(error.message));
+    return true;
+  });
+}
+
+async function seen(userId, appointmentId) {
+  const rows = await listAppointments(userId);
+  return rows.some((row) => row.appointment_id === appointmentId);
+}
+
+async function hidden(userId, appointmentId) {
+  assert.equal(await seen(userId, appointmentId), false);
+}
+
+async function utcDay(fixture, slotId) {
+  const result = await fixture.query(
+    `SELECT (starts_at AT TIME ZONE 'UTC')::date::text AS day
+     FROM therapy_private.slots
+     WHERE id = $1`,
+    [slotId],
+  );
+  return result.rows[0].day;
+}
+
+async function slotIsAvailable(userId, therapistId, slotId, day) {
+  const rows = await availability(userId, therapistId, day);
+  return rows.some((row) => row.slot_id === slotId);
+}
+
+test('online therapy booking', async (t) => {
+  const fixture = await openConnection();
+  try {
+    const guard = await fixture.query(`SELECT
+      (SELECT count(*)::int FROM pg_namespace WHERE nspname IN ('auth', 'therapy_private')) AS schemas,
+      (SELECT count(*)::int FROM pg_roles WHERE rolname IN ('anon', 'authenticated')) AS roles,
+      inet_server_addr() AS addr,
+      current_setting('server_version_num') AS ver`);
+    assert.equal(guard.rows[0].schemas, 0);
+    assert.equal(guard.rows[0].roles, 0);
+    assert.equal(guard.rows[0].addr, null);
+    assert.ok(
+      Number(guard.rows[0].ver) >= 170000 && Number(guard.rows[0].ver) < 180000,
+    );
+
+    await fixture.query(`CREATE SCHEMA auth;
+      CREATE SCHEMA extensions;
+      CREATE TABLE auth.users (id uuid PRIMARY KEY);
+      CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      CREATE ROLE authenticated NOLOGIN;
+      CREATE ROLE anon NOLOGIN;
+      GRANT USAGE ON SCHEMA auth TO authenticated, anon;
+      GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated, anon;`);
+    await fixture.query(
+      fs.readFileSync(
+        path.join(__dirname, '../migrations/20261227120500_online_therapy_booking.sql'),
+        'utf8',
+      ),
+    );
+
+    for (const migration of ['20261227122000_online_therapy_therapist_directory.sql', '20261227123500_online_therapy_admin_audit.sql']) {
+      await fixture.query(fs.readFileSync(path.join(__dirname, '../migrations', migration), 'utf8'));
+    }
+
+    for (const userId of [clientA, clientB, therapist, unverified, admin, outsider]) {
+      await fixture.query('INSERT INTO auth.users (id) VALUES ($1)', [userId]);
+    }
+    await fixture.query(
+      `INSERT INTO therapy_private.members (user_id, role, verified) VALUES
+        ($1, 'client', true),
+        ($2, 'client', true),
+        ($3, 'therapist', true),
+        ($4, 'therapist', false),
+        ($5, 'admin', true)`,
+      [clientA, clientB, therapist, unverified, admin],
+    );
+
+    const addSlot = async (key, therapistId, startHour, endHour) => {
+      slots[key] = crypto.randomUUID();
+      await fixture.query(
+        `INSERT INTO therapy_private.slots (id, therapist_id, starts_at, ends_at)
+         VALUES (
+           $1,
+           $2,
+           now() + make_interval(hours => $3),
+           now() + make_interval(hours => $4)
+         )`,
+        [slots[key], therapistId, startHour, endHour],
+      );
+    };
+
+    await addSlot('past', therapist, -3, -2);
+    await addSlot('unverified', unverified, 2, 3);
+    await addSlot('race', therapist, 4, 5);
+    await addSlot('idem', therapist, 6, 7);
+    await addSlot('other', therapist, 8, 9);
+    await addSlot('access', therapist, 10, 11);
+    await addSlot('rebook', therapist, 12, 13);
+    await addSlot('rollback', therapist, 14, 15);
+    await addSlot('retry', therapist, 16, 17);
+    await addSlot('free', therapist, 18, 19);
+
+    const freeDay = await utcDay(fixture, slots.free);
+
+    const activeCount = async () => {
+      const result = await fixture.query(
+        `SELECT count(*)::int AS total
+         FROM therapy_private.appointments
+         WHERE cancelled_at IS NULL`,
+      );
+      return result.rows[0].total;
+    };
+
+    const reasonOf = async (appointmentId) => {
+      const result = await fixture.query(
+        `SELECT cancel_reason, cancelled_at
+         FROM therapy_private.appointments
+         WHERE id = $1`,
+        [appointmentId],
+      );
+      return result.rows[0];
+    };
+
+    await t.test('deny direct table access and anon rpc', async () => {
+      await fails(
+        asRole('authenticated', clientA, (connection) =>
+          connection.query('SELECT * FROM therapy_private.slots'),
+        ),
+        'permission denied',
+      );
+      await fails(
+        asRole('authenticated', clientA, (connection) =>
+          connection.query('SELECT * FROM therapy_private.appointments'),
+        ),
+        'permission denied',
+      );
+      await fails(
+        asRole('anon', null, (connection) =>
+          connection.query(
+            'SELECT public.therapy_book($1::uuid, $2::uuid)',
+            [slots.free, crypto.randomUUID()],
+          ),
+        ),
+        'permission denied',
+      );
+      await fails(
+        asRole('anon', null, (connection) =>
+          connection.query('SELECT * FROM public.therapy_appointments()'),
+        ),
+        'permission denied',
+      );
+    });
+
+    await t.test('authorization and unavailable slots', async () => {
+      await fails(book(outsider, slots.free, crypto.randomUUID()), 'not_authorized');
+      await fails(book(therapist, slots.free, crypto.randomUUID()), 'not_authorized');
+      await fails(book(clientA, slots.unverified, crypto.randomUUID()), 'slot_unavailable');
+      await fails(book(clientA, slots.past, crypto.randomUUID()), 'slot_unavailable');
+      assert.equal(
+        await slotIsAvailable(clientA, therapist, slots.free, freeDay),
+        true,
+      );
+    });
+
+    await t.test('overlap constraint', async () => {
+      await assert.rejects(
+        fixture.query(
+          `INSERT INTO therapy_private.slots (id, therapist_id, starts_at, ends_at)
+           SELECT
+             $1,
+             therapist_id,
+             starts_at + interval '15 minutes',
+             ends_at + interval '15 minutes'
+           FROM therapy_private.slots
+           WHERE id = $2`,
+          [crypto.randomUUID(), slots.free],
+        ),
+        (error) => {
+          assert.equal(error.code, '23P01');
+          return true;
+        },
+      );
+    });
+
+    await t.test('concurrent clients one winner', async () => {
+      const settled = await Promise.allSettled([
+        book(clientA, slots.race, crypto.randomUUID()),
+        book(clientB, slots.race, crypto.randomUUID()),
+      ]);
+      const winners = settled.filter((result) => result.status === 'fulfilled');
+      const losers = settled.filter((result) => result.status === 'rejected');
+      assert.equal(winners.length, 1);
+      assert.equal(losers.length, 1);
+      assert.ok(
+        String(losers[0].reason.message).includes('slot_unavailable'),
+        String(losers[0].reason.message),
+      );
+      const active = await fixture.query(
+        `SELECT count(*)::int AS total
+         FROM therapy_private.appointments
+         WHERE slot_id = $1
+           AND cancelled_at IS NULL`,
+        [slots.race],
+      );
+      assert.equal(active.rows[0].total, 1);
+    });
+
+    await t.test('idempotent replay and request conflict', async () => {
+      const requestId = crypto.randomUUID();
+      const appointmentId = await book(clientA, slots.idem, requestId);
+      assert.equal(await book(clientA, slots.idem, requestId), appointmentId);
+      await fails(book(clientA, slots.other, requestId), 'request_conflict');
+      assert.equal(await cancel(clientA, appointmentId, 'changed plans'), appointmentId);
+      assert.equal(await book(clientA, slots.idem, requestId), appointmentId);
+      assert.equal((await reasonOf(appointmentId)).cancel_reason, 'changed plans');
+    });
+
+    await t.test('appointment visibility and cancel authorization', async () => {
+      const appointmentId = await book(clientA, slots.access, crypto.randomUUID());
+      assert.equal(await seen(clientA, appointmentId), true);
+      assert.equal(await seen(therapist, appointmentId), true);
+      assert.equal(await seen(admin, appointmentId), true);
+      await hidden(clientB, appointmentId);
+      await hidden(unverified, appointmentId);
+      await fails(cancel(clientB, appointmentId, 'nope'), 'appointment_not_found');
+      await fails(cancel(unverified, appointmentId, 'nope'), 'appointment_not_found');
+      await fails(cancel(clientA, appointmentId, '   '), 'invalid_reason');
+      await fails(cancel(clientA, appointmentId, ''), 'invalid_reason');
+      await fails(cancel(clientA, appointmentId, '\t\n\t'), 'invalid_reason');
+      await fails(cancel(clientA, appointmentId, 'x'.repeat(257)), 'invalid_reason');
+      assert.equal(await cancel(clientA, appointmentId, 'v first v'), appointmentId);
+      assert.equal(await cancel(clientA, appointmentId, 'second'), appointmentId);
+      assert.equal((await reasonOf(appointmentId)).cancel_reason, 'v first v');
+    });
+
+    await t.test('admin cancellation releases access slot', async () => {
+      const accessDay = await utcDay(fixture, slots.access);
+      const appointmentId = await book(clientB, slots.access, crypto.randomUUID());
+      assert.equal(
+        await slotIsAvailable(clientA, therapist, slots.access, accessDay),
+        false,
+      );
+      assert.equal(await cancel(admin, appointmentId, 'v admin release v'), appointmentId);
+      assert.equal((await reasonOf(appointmentId)).cancel_reason, 'v admin release v');
+      assert.equal(
+        await slotIsAvailable(clientA, therapist, slots.access, accessDay),
+        true,
+      );
+    });
+
+    await t.test('rebook then old cancel replay', async () => {
+      const firstId = await book(clientA, slots.rebook, crypto.randomUUID());
+      assert.equal(await cancel(therapist, firstId, 'therapist release'), firstId);
+      const secondId = await book(clientB, slots.rebook, crypto.randomUUID());
+      assert.notEqual(secondId, firstId);
+      assert.equal(await cancel(clientA, firstId, 'replay'), firstId);
+      const kept = await reasonOf(secondId);
+      assert.equal(kept.cancelled_at, null);
+      const active = await fixture.query(
+        `SELECT count(*)::int AS total
+         FROM therapy_private.appointments
+         WHERE slot_id = $1
+           AND cancelled_at IS NULL`,
+        [slots.rebook],
+      );
+      assert.equal(active.rows[0].total, 1);
+    });
+
+    await t.test('rollback then retry', async () => {
+      const requestId = crypto.randomUUID();
+      await asRole('authenticated', clientA, async (connection) => {
+        await connection.query('BEGIN');
+        const booked = await connection.query(
+          'SELECT public.therapy_book($1::uuid, $2::uuid) AS id',
+          [slots.rollback, requestId],
+        );
+        assert.ok(booked.rows[0].id);
+        await connection.query('ROLLBACK');
+      });
+      const rolledBack = await fixture.query(
+        `SELECT count(*)::int AS total
+         FROM therapy_private.appointments
+         WHERE slot_id = $1`,
+        [slots.rollback],
+      );
+      assert.equal(rolledBack.rows[0].total, 0);
+      const appointmentId = await book(clientA, slots.rollback, requestId);
+      assert.equal(await book(clientA, slots.rollback, requestId), appointmentId);
+    });
+
+    await t.test('same actor concurrent retries', async () => {
+      const requestId = crypto.randomUUID();
+      const [leftId, rightId] = await Promise.all([
+        book(clientA, slots.retry, requestId),
+        book(clientA, slots.retry, requestId),
+      ]);
+      assert.equal(leftId, rightId);
+      const stored = await fixture.query(
+        `SELECT count(*)::int AS total
+         FROM therapy_private.appointments
+         WHERE request_id = $1`,
+        [requestId],
+      );
+      assert.equal(stored.rows[0].total, 1);
+    });
+
+    await t.test('role change hides original booking', async () => {
+      const booked = await fixture.query(
+        `SELECT id
+         FROM therapy_private.appointments
+         WHERE slot_id = $1
+           AND cancelled_at IS NULL`,
+        [slots.retry],
+      );
+      const appointmentId = booked.rows[0].id;
+      await fixture.query(
+        `UPDATE therapy_private.members
+         SET role = $2
+         WHERE user_id = $1`,
+        [clientA, 'therapist'],
+      );
+      try {
+        await hidden(clientA, appointmentId);
+        await fails(
+          cancel(clientA, appointmentId, 'role change'),
+          'appointment_not_found',
+        );
+      } finally {
+        await fixture.query(
+          `UPDATE therapy_private.members
+           SET role = $2
+           WHERE user_id = $1`,
+          [clientA, 'client'],
+        );
+      }
+    });
+
+    await t.test('active appointment count', async () => {
+      assert.equal(await activeCount(), 4);
+      assert.equal(
+        await slotIsAvailable(clientA, therapist, slots.free, freeDay),
+        true,
+      );
+    });
+
+    await fixture.query(
+      'insert into therapy_private.therapist_profiles (user_id, title) values ($1, $2), ($3, $4)',
+      [therapist, 'Verified Therapist', unverified, 'Unverified Therapist']
+    );
+
+    await t.test('directory/role', async () => {
+      const me = await asRole('authenticated', clientA, (connection) =>
+        connection.query('select id, role from public.therapy_me()')
+      );
+      assert.deepEqual(me.rows, [{ id: clientA, role: 'client' }]);
+
+      await fails(
+        asRole('anon', null, (connection) => connection.query('select id, role from public.therapy_me()')),
+        'permission denied'
+      );
+      await fails(
+        asRole('authenticated', outsider, (connection) => connection.query('select id, role from public.therapy_me()')),
+        'not_authorized'
+      );
+
+      const directoryBefore = await asRole('authenticated', clientA, (connection) =>
+        connection.query('select id from public.therapy_therapists()')
+      );
+      assert.equal(directoryBefore.rows.some((row) => row.id === therapist), true);
+      assert.equal(directoryBefore.rows.some((row) => row.id === unverified), false);
+    });
+
+    await t.test('admin verification', async () => {
+      const candidates = await asRole('authenticated', admin, (connection) =>
+        connection.query('select id from public.therapy_verification_candidates()')
+      );
+      assert.equal(candidates.rows.some((row) => row.id === therapist), true);
+      assert.equal(candidates.rows.some((row) => row.id === unverified), true);
+
+      await fails(
+        asRole('authenticated', clientA, (connection) =>
+          connection.query('select public.therapy_set_therapist_verified($1, true)', [unverified])
+        ),
+        'not_authorized'
+      );
+      await fails(
+        asRole('authenticated', clientA, (connection) =>
+          connection.query('select * from public.therapy_audit()')
+        ),
+        'not_authorized'
+      );
+
+      await asRole('authenticated', admin, (connection) =>
+        connection.query('select public.therapy_set_therapist_verified($1, true)', [unverified])
+      );
+      await asRole('authenticated', admin, (connection) =>
+        connection.query('select public.therapy_set_therapist_verified($1, true)', [unverified])
+      );
+
+      const directoryAfter = await asRole('authenticated', clientA, (connection) =>
+        connection.query('select id from public.therapy_therapists()')
+      );
+      assert.equal(directoryAfter.rows.some((row) => row.id === therapist), true);
+      assert.equal(directoryAfter.rows.some((row) => row.id === unverified), true);
+    });
+
+    await t.test('audit', async () => {
+      const readAudit = () =>
+        asRole('authenticated', admin, (connection) =>
+          connection.query('select * from public.therapy_audit()')
+        );
+      const auditKeys = ['actor_id', 'appointment_id', 'event_kind', 'id', 'occurred_at', 'therapist_id', 'verified'];
+
+      const auditAfterVerify = await readAudit();
+      const verificationRows = auditAfterVerify.rows.filter(
+        (row) => row.therapist_id === unverified && row.event_kind === 'therapist_verification_changed'
+      );
+      assert.equal(verificationRows.length, 1);
+      assert.equal(verificationRows[0].actor_id, admin);
+      assert.equal(verificationRows[0].therapist_id, unverified);
+      assert.equal(verificationRows[0].event_kind, 'therapist_verification_changed');
+      assert.deepEqual(Object.keys(verificationRows[0]).sort(), auditKeys);
+      assert.equal(Object.prototype.hasOwnProperty.call(verificationRows[0], 'cancel_reason'), false);
+
+      const appointmentId = await book(clientA, slots.free, crypto.randomUUID());
+      await cancel(clientA, appointmentId, 'schedule change');
+      await cancel(clientA, appointmentId, 'schedule change');
+
+      const auditAfterBooking = await readAudit();
+      const bookingRows = auditAfterBooking.rows.filter((row) => row.appointment_id === appointmentId);
+      const created = bookingRows.filter((row) => row.event_kind === 'booking_created');
+      const cancelled = bookingRows.filter((row) => row.event_kind === 'booking_cancelled');
+      assert.equal(created.length, 1);
+      assert.equal(cancelled.length, 1);
+      assert.equal(created[0].actor_id, clientA);
+      assert.equal(cancelled[0].actor_id, clientA);
+      assert.equal(created[0].appointment_id, appointmentId);
+      assert.equal(cancelled[0].appointment_id, appointmentId);
+      assert.equal(created[0].event_kind, 'booking_created');
+      assert.equal(cancelled[0].event_kind, 'booking_cancelled');
+      for (const row of auditAfterBooking.rows) {
+        assert.deepEqual(Object.keys(row).sort(), auditKeys);
+        assert.equal(Object.prototype.hasOwnProperty.call(row, 'cancel_reason'), false);
+      }
+
+      await fails(
+        asRole('authenticated', clientA, (connection) =>
+          connection.query('select * from therapy_private.audit_events')
+        ),
+        'permission denied'
+      );
+    });
+  } finally {
+    await fixture.end();
+  }
+});

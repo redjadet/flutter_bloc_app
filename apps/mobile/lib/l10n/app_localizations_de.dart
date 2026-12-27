@@ -10,6 +10,27 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get onlineTherapyConnectedTitle => 'Demo für verbundene Buchung';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'Verbundene Buchung erfordert ein konfiguriertes Demo-Backend und eine Supabase-Anmeldung';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'Buchungen konnten nicht geladen oder aktualisiert werden. Erneut versuchen';
+
+  @override
+  String get onlineTherapyConnectedDate => 'Verfügbarkeitsdatum (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots =>
+      'Keine verfügbaren Zeiten für dieses Datum';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments => 'Noch keine Termine';
+
+  @override
   String get autoLabel => 'Automatisch';
 
   @override

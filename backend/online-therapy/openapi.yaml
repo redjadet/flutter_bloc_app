@@ -1,0 +1,240 @@
+openapi: 3.1.0
+info:
+  title: Online Therapy booking
+  version: 1.0.0
+  description: "UTC date-time instants; day is a UTC date. Ids are strings; uuid only where the contract states UUID. Idempotency-Key replay: same key and body returns the original booking; different body returns 409 request_conflict."
+servers:
+  - url: http://127.0.0.1:{port}
+    description: Loopback
+    variables:
+      port: {default: "3001"}
+security:
+  - bearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: getTherapyMember
+      summary: Get the current demo member
+      responses:
+        "200": {$ref: "#/components/responses/Me"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /therapists:
+    get:
+      operationId: listVerifiedTherapists
+      summary: List verified therapists
+      responses:
+        "200": {$ref: "#/components/responses/Therapists"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /therapists/{id}/availability:
+    get:
+      operationId: listAvailableSlots
+      summary: List available slots for a UTC date
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - name: date
+          in: query
+          required: true
+          description: UTC calendar day
+          schema: {type: string, format: date}
+      responses:
+        "200": {$ref: "#/components/responses/Slots"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /appointments:
+    get:
+      operationId: listAppointments
+      summary: List appointments visible to the current role
+      responses:
+        "200": {$ref: "#/components/responses/Appointments"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Upstream"}
+    post:
+      operationId: bookAppointment
+      summary: Book an available slot
+      description: "Same Idempotency-Key and body replays the original 200 and id without a second booking. Same key with a different body returns 409 request_conflict. An unavailable slot returns 409 slot_unavailable."
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: "Mandatory UUID. Same key and same body replays the stored response; same key and different body returns 409 request_conflict."
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CreateAppointment"}
+      responses:
+        "200": {$ref: "#/components/responses/Booked"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "409": {$ref: "#/components/responses/Conflict"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /appointments/{id}/cancel:
+    post:
+      operationId: cancelAppointment
+      summary: Cancel an appointment
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CancelAppointment"}
+      responses:
+        "200": {$ref: "#/components/responses/Booked"}
+        "400": {$ref: "#/components/responses/BadCancel"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /admin/therapists:
+    get:
+      operationId: listVerificationCandidates
+      summary: List therapist verification candidates as an administrator
+      responses:
+        "200": {$ref: "#/components/responses/VerificationCandidates"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /admin/therapists/{id}/verification:
+    post:
+      operationId: setTherapistVerification
+      summary: Change a therapist's verification as an administrator
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Verification"}
+      responses:
+        "200": {$ref: "#/components/responses/VerificationChanged"}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/TherapistNotFound"}
+        "503": {$ref: "#/components/responses/Upstream"}
+  /admin/audit:
+    get:
+      operationId: listAuditEvents
+      summary: List the 100 most recent audit events as an administrator
+      responses:
+        "200": {$ref: "#/components/responses/AuditEvents"}
+        "401": {$ref: "#/components/responses/Unauthenticated"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "503": {$ref: "#/components/responses/Upstream"}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: "bearer"
+  schemas:
+    Me:
+      type: object
+      required: [id, role]
+      properties:
+        id: {type: string, format: uuid}
+        role: {type: string, enum: [client, therapist, admin]}
+    Therapist:
+      type: object
+      required: [id, user_id, title, specialties, languages, bio, rating, is_verified]
+      properties:
+        id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        title: {type: string}
+        specialties: {type: array, items: {type: string}}
+        languages: {type: array, items: {type: string}}
+        bio: {type: string}
+        rating: {type: number}
+        is_verified: {type: boolean}
+    Slot:
+      type: object
+      required: [slot_id, starts_at, ends_at]
+      properties:
+        slot_id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time, description: UTC instant}
+        ends_at: {type: string, format: date-time, description: UTC instant}
+    Appointment:
+      type: object
+      required: [appointment_id, slot_id, client_id, therapist_id, starts_at, ends_at, created_at, cancelled_at, cancel_reason]
+      properties:
+        appointment_id: {type: string, format: uuid}
+        slot_id: {type: string, format: uuid}
+        client_id: {type: string, format: uuid}
+        therapist_id: {type: string, format: uuid}
+        starts_at: {type: string, format: date-time, description: UTC instant}
+        ends_at: {type: string, format: date-time, description: UTC instant}
+        created_at: {type: string, format: date-time, description: UTC instant}
+        cancelled_at: {type: [string, "null"], format: date-time, description: UTC instant or null}
+        cancel_reason: {type: [string, "null"]}
+    CreateAppointment:
+      type: object
+      additionalProperties: false
+      required: [slotId]
+      properties:
+        slotId: {type: string, format: uuid}
+    CancelAppointment:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 256}
+    IdResponse:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string, format: uuid}
+    Verification:
+      type: object
+      required: [verified]
+      additionalProperties: false
+      properties:
+        verified: {type: boolean}
+    Candidate:
+      type: object
+      required: [id, title, verified]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        verified: {type: boolean}
+    AuditEvent:
+      type: object
+      required: [id, occurred_at, actor_id, event_kind, appointment_id, therapist_id, verified]
+      properties:
+        id: {type: integer, format: int64}
+        occurred_at: {type: string, format: date-time}
+        actor_id: {type: [string, "null"], format: uuid}
+        event_kind: {type: string, enum: [booking_created, booking_cancelled, therapist_verification_changed]}
+        appointment_id: {type: [string, "null"], format: uuid}
+        therapist_id: {type: [string, "null"], format: uuid}
+        verified: {type: [boolean, "null"]}
+    Error:
+      type: object
+      required: [code]
+      properties:
+        code: {type: string, enum: [invalid_input, invalid_reason, not_authenticated, not_authorized, appointment_not_found, therapist_not_found, slot_unavailable, request_conflict, upstream_unavailable]}
+  responses:
+    Me: {description: Principal, content: {application/json: {schema: {$ref: "#/components/schemas/Me"}}}}
+    Therapists: {description: Therapists, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Therapist"}}}}}
+    Slots: {description: Slots for the UTC day, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Slot"}}}}}
+    Appointments: {description: Appointments, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Appointment"}}}}}
+    Booked: {description: Appointment id, content: {application/json: {schema: {$ref: "#/components/schemas/IdResponse"}}}}
+    BadRequest: {description: invalid_input, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    BadCancel: {description: invalid_input or invalid_reason, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Unauthenticated: {description: not_authenticated, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Forbidden: {description: not_authorized, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    NotFound: {description: appointment_not_found, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Conflict: {description: slot_unavailable or request_conflict, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    Upstream: {description: upstream_unavailable, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    VerificationCandidates: {description: Candidates, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Candidate"}}}}}
+    VerificationChanged: {description: Current verification state, content: {application/json: {schema: {$ref: "#/components/schemas/Verification"}}}}
+    TherapistNotFound: {description: therapist_not_found, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    AuditEvents: {description: Most recent events, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AuditEvent"}}}}}

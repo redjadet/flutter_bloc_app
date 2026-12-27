@@ -10,6 +10,27 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get onlineTherapyConnectedTitle => 'عرض تجريبي للحجز المتصل';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'يتطلب الحجز المتصل خادمًا تجريبيًا مُهيأً وتسجيل الدخول إلى Supabase';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'تعذّر تحميل الحجوزات أو تحديثها. حاول مرة أخرى';
+
+  @override
+  String get onlineTherapyConnectedDate => 'تاريخ التوفر (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots =>
+      'لا توجد أوقات متاحة لهذا التاريخ';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments => 'لا توجد مواعيد بعد';
+
+  @override
   String get autoLabel => 'آلي';
 
   @override

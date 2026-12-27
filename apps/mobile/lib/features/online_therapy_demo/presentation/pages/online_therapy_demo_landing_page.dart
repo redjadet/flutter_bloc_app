@@ -8,7 +8,9 @@ import 'package:ilkersevim_type_safe_bloc/ilkersevim_type_safe_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class OnlineTherapyDemoLandingPage extends StatelessWidget {
-  const new({super.key});
+  const new({super.key, this.showConnectedMode = false});
+
+  final bool showConnectedMode;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +55,11 @@ class OnlineTherapyDemoLandingPage extends StatelessWidget {
           child: Text(l10n.logoutButtonLabel),
         ),
       ],
+      if (showConnectedMode)
+        ListTile(
+          title: Text(l10n.onlineTherapyConnectedTitle),
+          onTap: () => context.pushNamed(AppRoutes.onlineTherapyDemoConnected),
+        ),
       const Divider(height: 24),
       Text(
         l10n.onlineTherapyDemoChooseRole,

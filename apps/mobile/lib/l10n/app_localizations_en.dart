@@ -10,6 +10,27 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get onlineTherapyConnectedTitle => 'Connected booking demo';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'Connected booking needs a configured demo backend and Supabase sign-in';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'Couldn’t load or update bookings. Try again';
+
+  @override
+  String get onlineTherapyConnectedDate => 'Availability date (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots =>
+      'No available times for this date';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments => 'No appointments yet';
+
+  @override
   String get autoLabel => 'Auto';
 
   @override

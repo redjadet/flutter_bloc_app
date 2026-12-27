@@ -5,6 +5,7 @@ abstract interface class AppointmentRepository {
     required String therapistId,
     required DateTime startAt,
     required DateTime endAt,
+    String? slotId,
   });
 
   Future<List<Appointment>> listAppointmentsForCurrentRole();

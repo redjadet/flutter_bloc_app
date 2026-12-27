@@ -10,6 +10,28 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get onlineTherapyConnectedTitle => 'Démo de réservation connectée';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'La réservation connectée nécessite un backend de démo configuré et une connexion Supabase';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'Impossible de charger ou de mettre à jour les réservations. Réessayez';
+
+  @override
+  String get onlineTherapyConnectedDate => 'Date de disponibilité (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots =>
+      'Aucun horaire disponible pour cette date';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments =>
+      'Aucun rendez-vous pour le moment';
+
+  @override
   String get autoLabel => 'Automatique';
 
   @override

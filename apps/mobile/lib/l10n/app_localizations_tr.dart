@@ -10,6 +10,26 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get onlineTherapyConnectedTitle => 'Bağlı randevu demosu';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'Bağlı randevu için yapılandırılmış bir demo arka ucu ve Supabase girişi gerekir';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'Randevular yüklenemedi veya güncellenemedi. Tekrar deneyin';
+
+  @override
+  String get onlineTherapyConnectedDate => 'Müsaitlik tarihi (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots => 'Bu tarih için müsait saat yok';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments => 'Henüz randevu yok';
+
+  @override
   String get autoLabel => 'Otomatik';
 
   @override

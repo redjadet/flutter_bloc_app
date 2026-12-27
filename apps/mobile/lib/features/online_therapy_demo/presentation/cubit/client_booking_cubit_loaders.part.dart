@@ -54,7 +54,7 @@ extension _ClientBookingCubitLoaders on ClientBookingCubit {
     if (selected == null) return;
     final slots = await _therapists.listAvailability(
       therapistId: selected,
-      date: ClientBookingCubit._demoAvailabilityDate,
+      date: _availabilityDay(),
     );
     if (!_isRequestStillActive(requestId)) return;
     if (state.selectedTherapistId != selected) return;

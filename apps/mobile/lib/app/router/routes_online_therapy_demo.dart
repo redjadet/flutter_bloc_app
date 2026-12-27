@@ -29,6 +29,7 @@ class const OnlineTherapyDemoRouteFactory({
   required final AuditRepository audit,
   required final TherapyMessagingRepository messaging,
   required final TherapyCallRepository calls,
+  final WidgetBuilder? connectedBuilder,
 }) {
   OnlineTherapyDemoDependencies get _deps => OnlineTherapyDemoDependencies(
     auth: therapyAuthRepository,
@@ -61,8 +62,16 @@ class const OnlineTherapyDemoRouteFactory({
       GoRoute(
         path: AppRoutes.onlineTherapyDemoPath,
         name: AppRoutes.onlineTherapyDemo,
-        builder: (context, state) => const OnlineTherapyDemoLandingPage(),
+        builder: (context, state) => OnlineTherapyDemoLandingPage(
+          showConnectedMode: connectedBuilder != null,
+        ),
       ),
+      if (connectedBuilder case final builder?)
+        GoRoute(
+          path: AppRoutes.onlineTherapyDemoConnectedPath,
+          name: AppRoutes.onlineTherapyDemoConnected,
+          builder: (context, state) => builder(context),
+        ),
       GoRoute(
         path: AppRoutes.onlineTherapyDemoControlsPath,
         name: AppRoutes.onlineTherapyDemoControls,

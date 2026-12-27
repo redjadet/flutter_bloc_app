@@ -1,4 +1,10 @@
 {
+  "onlineTherapyConnectedTitle": "Bağlı randevu demosu",
+  "onlineTherapyConnectedUnavailable": "Bağlı randevu için yapılandırılmış bir demo arka ucu ve Supabase girişi gerekir",
+  "onlineTherapyConnectedLoadFailed": "Randevular yüklenemedi veya güncellenemedi. Tekrar deneyin",
+  "onlineTherapyConnectedDate": "Müsaitlik tarihi (UTC)",
+  "onlineTherapyConnectedNoSlots": "Bu tarih için müsait saat yok",
+  "onlineTherapyConnectedNoAppointments": "Henüz randevu yok",
   "@@locale": "tr",
   "autoLabel": "Otomatik",
   "pausedLabel": "Duraklatıldı",

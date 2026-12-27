@@ -1,4 +1,10 @@
 {
+  "onlineTherapyConnectedTitle": "Démo de réservation connectée",
+  "onlineTherapyConnectedUnavailable": "La réservation connectée nécessite un backend de démo configuré et une connexion Supabase",
+  "onlineTherapyConnectedLoadFailed": "Impossible de charger ou de mettre à jour les réservations. Réessayez",
+  "onlineTherapyConnectedDate": "Date de disponibilité (UTC)",
+  "onlineTherapyConnectedNoSlots": "Aucun horaire disponible pour cette date",
+  "onlineTherapyConnectedNoAppointments": "Aucun rendez-vous pour le moment",
   "@@locale": "fr",
   "autoLabel": "Automatique",
   "pausedLabel": "En pause",

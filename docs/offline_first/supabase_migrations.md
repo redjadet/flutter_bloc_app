@@ -15,9 +15,12 @@ All Supabase schema changes are documented here. Apply migrations via MCP
 | `supabase/migrations/20260309210000_iot_devices_user_id_toggled_on_full_index.sql` | `iot_devices_user_id_toggled_on_full_index` | Composite index on `(user_id, toggled_on)` for All/On-only/Off-only filtered list queries used by the app. | Table `public.iot_devices`. |
 | `supabase/migrations/20260310120000_graphql_countries_tables.sql` | `graphql_countries_tables` | Add `public.graphql_continents` / `public.graphql_countries` for the GraphQL demo. Synced from `countries.trevorblades.com` via Edge Function `sync-graphql-countries` (source: `supabase/functions/sync-graphql-countries/`, deployed with `verify_jwt: false`). App calls Edge first when signed in, then table fallback; see [GraphQL demo](graphql_demo.md). | None. |
 | `supabase/migrations/20260310180000_chart_trending_tables.sql` | `chart_trending_tables` | Add `public.chart_trending_points` (date_utc PK, value, updated_at) for the chart demo. Synced from CoinGecko via Edge Function `sync-chart-trending` (source: `supabase/functions/sync-chart-trending/`, deployed with `verify_jwt: false`). App calls Edge first when signed in, then table fallback; see [Chart demo](chart_demo.md). | None. |
+| `supabase/migrations/20261227120500_online_therapy_booking.sql` | Pending | Private demo membership, slots and appointments. Authenticated RPCs handle availability, booking, listing and cancellation. [Local verification](../online_therapy_demo/README.md#booking-database). | Run once. Requires Supabase Auth roles, `auth.users`, `auth.uid()` and `btree_gist` in the `extensions` schema. |
+| `supabase/migrations/20261227122000_online_therapy_therapist_directory.sql` | Pending | Adds the verified therapist directory and current demo role RPC. | Online Therapy booking migration. |
+| `supabase/migrations/20261227123500_online_therapy_admin_audit.sql` | Pending | Administrator verification and bounded audit history. Booking and cancellation record events in the same transaction. | Online Therapy directory migration. |
 
 - Doc copy (first migration): `docs/offline_first/supabase_iot_demo_user_id_migration.sql`.
-- Idempotent: safe to re-run (IF NOT EXISTS, DROP IF EXISTS, conditional publication add).
+- The earlier IoT migrations include rerun guards. Apply the booking migration once on a fresh schema.
 
 ## Remote-only migrations (applied via Dashboard/CLI or MCP earlier)
 
