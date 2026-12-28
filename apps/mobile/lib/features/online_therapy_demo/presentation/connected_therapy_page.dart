@@ -11,9 +11,11 @@ import 'package:flutter_bloc_app/features/online_therapy_demo/domain/repositorie
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_admin_panel.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_booking_panel.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_messaging_panel.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/call_cubit.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/client_booking_cubit.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/connected_therapy_admin_cubit.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/connected_therapy_messaging_cubit.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/widgets/online_therapy_call_view.dart';
 import 'package:ilkersevim_type_safe_bloc/ilkersevim_type_safe_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -26,6 +28,7 @@ typedef ConnectedTherapyBindings = ({
   AppointmentRepository appointments,
   ConnectedTherapyAdminRepository admin,
   ConnectedTherapyMessagingRepository messaging,
+  TherapyCallRepository calls,
   VoidCallback dispose,
 });
 

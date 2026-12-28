@@ -16,6 +16,7 @@ class _ConnectedTherapySessionState extends State<_ConnectedTherapySession> {
   late Future<TherapyRole> _roleFuture;
   late DateTime _day;
   Appointment? _thread;
+  Appointment? _call;
 
   @override
   void initState() {
@@ -105,6 +106,42 @@ class _ConnectedTherapySessionState extends State<_ConnectedTherapySession> {
           },
           child: Builder(
             builder: (context) {
+              final call = _call;
+              if (call != null && role != TherapyRole.admin) {
+                return BlocProvider(
+                  key: ValueKey<String>(call.id),
+                  create: (_) => CallCubit(
+                    appointments: bindings.appointments,
+                    calls: bindings.calls,
+                    initialAppointments: [call],
+                    initialAppointmentId: call.id,
+                  ),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      ListTile(
+                        leading: IconButton(
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          onPressed: () {
+                            setState(() => _call = null);
+                            final cubit = context.cubit<ClientBookingCubit>();
+                            if (role == TherapyRole.client) {
+                              unawaited(cubit.refresh());
+                            } else {
+                              unawaited(cubit.loadAppointments());
+                            }
+                          },
+                          icon: const Icon(Icons.arrow_back),
+                        ),
+                        title: Text(l10n.onlineTherapyDemoNavCall),
+                        subtitle: Text(l10n.productionReadinessModeSimulated),
+                      ),
+                      const OnlineTherapyCallView(showSessionId: false),
+                    ],
+                  ),
+                );
+              }
               final thread = _thread;
               if (thread != null &&
                   role != TherapyRole.admin &&
@@ -139,6 +176,13 @@ class _ConnectedTherapySessionState extends State<_ConnectedTherapySession> {
                 role: role,
                 day: _day,
                 onDayChanged: (day) => _onDayChanged(context, day),
+                onOpenCall: role == TherapyRole.admin
+                    ? null
+                    : (appointment) {
+                        if (appointment.status == AppointmentStatus.confirmed) {
+                          setState(() => _call = appointment);
+                        }
+                      },
                 onOpenMessages: role == TherapyRole.admin
                     ? null
                     : (appointment) {

@@ -7,6 +7,7 @@ import 'package:flutter_bloc_app/app/http/app_dio.dart';
 import 'package:flutter_bloc_app/app/router/app_routes.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_admin_api_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_call_api_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_messaging_api_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_repositories.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/connected_therapy_page.dart';
@@ -83,6 +84,7 @@ WidgetBuilder createConnectedTherapyBuilder(RemoteBackendAuthPort auth) {
               ),
               admin: ConnectedTherapyAdminApiRepository(api),
               messaging: ConnectedTherapyMessagingApiRepository(api),
+              calls: ConnectedTherapyCallApiRepository(api),
               readRole: api.currentRole,
               dispose: () => dio.close(force: true),
             );

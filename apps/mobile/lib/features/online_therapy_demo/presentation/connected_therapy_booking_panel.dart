@@ -15,12 +15,14 @@ class ConnectedTherapyBookingPanel extends StatelessWidget {
     required this.day,
     required this.onDayChanged,
     this.onOpenMessages,
+    this.onOpenCall,
   });
 
   final TherapyRole role;
   final DateTime day;
   final ValueChanged<DateTime> onDayChanged;
   final ValueChanged<Appointment>? onOpenMessages;
+  final ValueChanged<Appointment>? onOpenCall;
 
   bool get _client => role == TherapyRole.client;
 
@@ -74,6 +76,7 @@ class ConnectedTherapyBookingPanel extends StatelessWidget {
         final failed = state.errorMessage != null;
         final busy = state.isBusy;
         final openMessages = onOpenMessages;
+        final openCall = onOpenCall;
         return ListView(
           children: [
             ListTile(
@@ -145,6 +148,16 @@ class ConnectedTherapyBookingPanel extends StatelessWidget {
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
+                          if (openCall != null &&
+                              role != TherapyRole.admin &&
+                              appointment.status == AppointmentStatus.confirmed)
+                            IconButton(
+                              tooltip: l10n.onlineTherapyDemoNavCall,
+                              onPressed: busy
+                                  ? null
+                                  : () => openCall(appointment),
+                              icon: const Icon(Icons.videocam_outlined),
+                            ),
                           if (openMessages != null && role != TherapyRole.admin)
                             IconButton(
                               tooltip: l10n.onlineTherapyConnectedMessages,

@@ -11,6 +11,73 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('connected call is simulated and clears on account switch', (
+    tester,
+  ) async {
+    final auth = _FakeAuth();
+    final calls = _Calls();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await auth.close();
+    });
+    await tester.pumpWidget(
+      _app(
+        ConnectedTherapyPage(
+          isConfigured: true,
+          authChanges: auth.authStateChanges,
+          currentUser: () => auth.currentUser,
+          onSignIn: () {},
+          createBindings: () => (
+            readRole: () => Future.value(TherapyRole.therapist),
+            therapists: _Therapists(),
+            appointments: _Appointments(auth),
+            admin: _AdminFixture(),
+            messaging: _Messaging(auth),
+            calls: calls,
+            dispose: () {},
+          ),
+        ),
+      ),
+    );
+    auth.emit(const AuthUser(id: 'acct-a', isAnonymous: false));
+    await tester.pumpAndSettle();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.tap(find.byTooltip(l10n.onlineTherapyDemoNavCall));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.productionReadinessModeSimulated), findsOneWidget);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 620);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.resetDevicePixelRatio();
+    tester.view.resetPhysicalSize();
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.createSessionButtonLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Session: grant'), findsNothing);
+    expect(find.text('Join status: preparing'), findsOneWidget);
+    await tester.tap(find.byType(CheckboxListTile).at(0));
+    await tester.tap(find.byType(CheckboxListTile).at(1));
+    await tester.tap(find.text(l10n.joinButtonLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Join status: connected'), findsOneWidget);
+    calls.denied = true;
+    await tester.tap(find.text(l10n.joinButtonLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Join status: -'), findsOneWidget);
+    await tester.tap(find.text(l10n.createSessionButtonLabel));
+    await tester.pumpAndSettle();
+    auth.emit(const AuthUser(id: 'acct-b', isAnonymous: false));
+    await tester.pumpAndSettle();
+    expect(find.text('Join status: preparing'), findsNothing);
+    expect(find.text('No appointments yet'), findsOneWidget);
+  });
+
   testWidgets('unavailable, sign-in, and account switch', (tester) async {
     final auth = _FakeAuth();
     var signIns = 0;
@@ -36,6 +103,7 @@ void main() {
         appointments: appointments,
         admin: admin,
         messaging: messaging,
+        calls: _Calls(),
         dispose: () => disposals++,
       ),
     );
@@ -117,6 +185,7 @@ void main() {
               appointments: appointments,
               admin: userId == 'acct-b' ? adminB : adminA,
               messaging: messaging,
+              calls: _Calls(),
               dispose: () {},
             );
           },
@@ -212,6 +281,7 @@ void main() {
             appointments: appointments,
             admin: admin,
             messaging: messaging,
+            calls: _Calls(),
             dispose: () {},
           ),
         ),
@@ -342,6 +412,7 @@ void main() {
               appointments: appointments,
               admin: admin,
               messaging: messaging,
+              calls: _Calls(),
               dispose: () => disposals++,
             );
           },
@@ -423,6 +494,7 @@ void main() {
             appointments: appointments,
             admin: admin,
             messaging: messaging,
+            calls: _Calls(),
             dispose: () {},
           ),
         ),
@@ -790,5 +862,30 @@ class _AdminFixture implements ConnectedTherapyAdminRepository {
     }
     this.verified = verified;
     changed = true;
+  }
+}
+
+class _Calls implements TherapyCallRepository {
+  bool denied = false;
+  @override
+  Future<CallSession> createSession({required String appointmentId}) async =>
+      CallSession(
+        id: 'grant',
+        appointmentId: appointmentId,
+        roomId: '',
+        provider: CallProvider.simulated,
+        joinStatus: CallJoinStatus.preparing,
+      );
+
+  @override
+  Future<CallSession> join({required String callSessionId}) async {
+    if (denied) throw StateError('access denied');
+    return CallSession(
+      id: callSessionId,
+      appointmentId: 'appt-a',
+      roomId: '',
+      provider: CallProvider.simulated,
+      joinStatus: CallJoinStatus.connected,
+    );
   }
 }

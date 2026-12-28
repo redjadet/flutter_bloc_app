@@ -8,4 +8,5 @@ class const CallSession({
   required final String roomId,
   required final CallProvider provider,
   required final CallJoinStatus joinStatus,
+  final DateTime? expiresAt,
 });

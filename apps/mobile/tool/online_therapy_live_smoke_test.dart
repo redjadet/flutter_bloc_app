@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
+import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_call_api_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_messaging_api_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_repositories.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/connected_therapy_messaging_repository.dart';
@@ -142,6 +143,11 @@ void main() {
     final clientMessages = ConnectedTherapyMessagingApiRepository(client);
     final therapistMessages = ConnectedTherapyMessagingApiRepository(therapist);
     final outsiderMessages = ConnectedTherapyMessagingApiRepository(outsider);
+    final clientCalls = ConnectedTherapyCallApiRepository(client);
+    final therapistCalls = ConnectedTherapyCallApiRepository(therapist);
+    final outsiderCalls = ConnectedTherapyCallApiRepository(outsider);
+    late CallSession clientCall;
+    late CallSession therapistCall;
     final key = uuid.v4();
     const body = 'Synthetic client message';
     final denied = throwsA(
@@ -152,6 +158,28 @@ void main() {
       ),
     );
     try {
+      clientCall = await clientCalls.createSession(appointmentId: active.id);
+      therapistCall = await therapistCalls.createSession(
+        appointmentId: active.id,
+      );
+      expect(
+        (await clientCalls.join(callSessionId: clientCall.id)).joinStatus,
+        CallJoinStatus.connected,
+      );
+      expect(
+        (await therapistCalls.join(callSessionId: therapistCall.id)).joinStatus,
+        CallJoinStatus.connected,
+      );
+      await expectLater(
+        outsiderCalls.createSession(appointmentId: active.id),
+        throwsA(
+          isA<ConnectedTherapyFailure>().having(
+            (error) => error.status,
+            'status',
+            404,
+          ),
+        ),
+      );
       expect(await clientMessages.listMessages(active.id), isEmpty);
       final first = await clientMessages.sendMessage(
         active.id,
@@ -205,6 +233,18 @@ void main() {
       );
     }
     await expectLater(
+      clientCalls.join(callSessionId: clientCall.id),
+      throwsA(isA<ConnectedTherapyFailure>()),
+    );
+    await expectLater(
+      therapistCalls.join(callSessionId: therapistCall.id),
+      throwsA(isA<ConnectedTherapyFailure>()),
+    );
+    await expectLater(
+      clientCalls.createSession(appointmentId: active.id),
+      throwsA(isA<ConnectedTherapyFailure>()),
+    );
+    await expectLater(
       clientMessages.sendMessage(active.id, body, requestId: key),
       denied,
     );
@@ -212,6 +252,14 @@ void main() {
     try {
       expect(rebooked.id, isNot(active.id));
       expect(await clientMessages.listMessages(rebooked.id), isEmpty);
+      final rebookedCall = await clientCalls.createSession(
+        appointmentId: rebooked.id,
+      );
+      expect(rebookedCall.id, isNot(clientCall.id));
+      expect(
+        (await clientCalls.join(callSessionId: rebookedCall.id)).joinStatus,
+        CallJoinStatus.connected,
+      );
     } finally {
       await appointments.cancelAppointment(
         appointmentId: rebooked.id,

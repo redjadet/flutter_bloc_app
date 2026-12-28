@@ -121,6 +121,82 @@ void main() {
       expect(cubit.state.session, joinedSession);
     });
 
+    test('failed validation clears a previously connected session', () async {
+      final calls = _DeniedCallRepository(sampleSession, joinedSession);
+      final cubit = CallCubit(
+        appointments: _FakeAppointmentRepository(
+          listResult: [sampleAppointment],
+        ),
+        calls: calls,
+      );
+      addTearDown(cubit.close);
+      await cubit.refresh();
+      cubit.toggleCameraPermission(granted: true);
+      cubit.toggleMicrophonePermission(granted: true);
+      await cubit.createSession();
+      await cubit.join();
+      expect(cubit.state.session, joinedSession);
+      calls.denied = true;
+      await cubit.join();
+      expect(cubit.state.session, isNull);
+      expect(cubit.state.errorMessage, isNotNull);
+    });
+
+    test('an already expired session is never displayed', () async {
+      final expired = CallSession(
+        id: 'expired',
+        appointmentId: 'appt-1',
+        roomId: '',
+        provider: CallProvider.simulated,
+        joinStatus: CallJoinStatus.preparing,
+        expiresAt: DateTime.now().subtract(const Duration(seconds: 1)),
+      );
+      final cubit = CallCubit(
+        appointments: _FakeAppointmentRepository(
+          listResult: [sampleAppointment],
+        ),
+        calls: _FakeCallRepository(createResult: expired),
+      );
+      addTearDown(cubit.close);
+      final states = <CallState>[];
+      final subscription = cubit.stream.listen(states.add);
+      addTearDown(subscription.cancel);
+      await cubit.refresh();
+      await cubit.createSession();
+      expect(cubit.state.session, isNull);
+      expect(states.any((state) => state.session != null), isFalse);
+    });
+
+    test('expiry clears the session and ignores a late join', () async {
+      final expiringSession = CallSession(
+        id: 'session-1',
+        appointmentId: 'appt-1',
+        roomId: '',
+        provider: CallProvider.simulated,
+        joinStatus: CallJoinStatus.preparing,
+        expiresAt: DateTime.now().add(const Duration(milliseconds: 50)),
+      );
+      final calls = _DelayedCallRepository(createResult: expiringSession);
+      final cubit = CallCubit(
+        appointments: _FakeAppointmentRepository(
+          listResult: [sampleAppointment],
+        ),
+        calls: calls,
+      );
+      addTearDown(cubit.close);
+      await cubit.refresh();
+      cubit.toggleCameraPermission(granted: true);
+      cubit.toggleMicrophonePermission(granted: true);
+      await cubit.createSession();
+      final pendingJoin = cubit.join();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(cubit.state.session, isNull);
+      expect(cubit.state.isBusy, isFalse);
+      calls.completeJoin(joinedSession);
+      await pendingJoin;
+      expect(cubit.state.session, isNull);
+    });
+
     test('refresh surfaces repository failure', () async {
       final cubit = CallCubit(
         appointments: _ThrowingAppointmentRepository(),
@@ -313,6 +389,24 @@ class _FakeCallRepository implements TherapyCallRepository {
           provider: CallProvider.simulated,
           joinStatus: CallJoinStatus.connected,
         );
+  }
+}
+
+class _DeniedCallRepository implements TherapyCallRepository {
+  _DeniedCallRepository(this.created, this.joined);
+
+  final CallSession created;
+  final CallSession joined;
+  bool denied = false;
+
+  @override
+  Future<CallSession> createSession({required String appointmentId}) async =>
+      created;
+
+  @override
+  Future<CallSession> join({required String callSessionId}) async {
+    if (denied) throw StateError('access denied');
+    return joined;
   }
 }
 

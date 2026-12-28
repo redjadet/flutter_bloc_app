@@ -4,7 +4,7 @@ The Online Therapy Demo has a deterministic interview walkthrough and an
 opt-in booking screen backed by NestJS and Supabase. Both use synthetic data.
 The connected screen lists therapists, shows available slots, and books,
 lists and cancels appointments, and lets participants exchange messages on
-active appointments. The simulated walkthrough also includes a call demo.
+active appointments. Both flows include a simulated call demo.
 
 This is a demo, not a compliance claim. It is built to show product thinking,
 mobile UX, clean architecture, failure handling, and the path to a real
@@ -153,6 +153,11 @@ An unconfirmed send can be retried with its original key. The server closes
 the thread when the appointment is cancelled. A new booking creates a new
 thread. The signed-in account owns the open thread and its draft.
 
+Select the call icon on a confirmed appointment to open the simulated call.
+Creating a session requests an account-bound grant. Joining validates that
+grant against the server. Cancellation, expiry, or loss of access rejects the
+request. The camera and microphone controls simulate permission choices.
+
 Sign in with the synthetic administrator to see **Appointments**,
 **Therapist verification**, and **Audit feed** in the connected screen.
 Verify or revoke a therapist in the verification tab. The page refreshes the
@@ -238,9 +243,8 @@ CHECKLIST_RUN_COVERAGE=0 ./bin/checklist
 ## Connected roadmap
 
 The connected mobile screen covers booking, therapist verification, the
-administrator audit feed and participant messaging. The next work is a
-short-lived video room grant tied to a confirmed appointment.
-The booking and messaging paths passed the
+administrator audit feed, participant messaging and simulated call access.
+The booking, messaging and simulated call paths passed the
 [local live checks](../../backend/online-therapy/README.md#test-with-a-real-local-auth-session).
 Before a hosted rollout, repeat the checks on the staging gateway, verify a
 signed device build, set audit retention, and record rollback and monitoring

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_bloc_app/app/utils/cubit_async_operations.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/appointment_repository.dart';
@@ -52,19 +54,45 @@ class CallState {
 }
 
 class CallCubit extends Cubit<CallState> {
-  new({required this._appointments, required this._calls})
-    : super(
-        const CallState(
-          isBusy: false,
-          cameraPermissionGranted: false,
-          microphonePermissionGranted: false,
-          appointments: <Appointment>[],
-        ),
-      );
+  new({
+    required this._appointments,
+    required this._calls,
+    List<Appointment> initialAppointments = const <Appointment>[],
+    String? initialAppointmentId,
+  }) : super(
+         CallState(
+           isBusy: false,
+           cameraPermissionGranted: false,
+           microphonePermissionGranted: false,
+           appointments: initialAppointments,
+           selectedAppointmentId: initialAppointmentId,
+         ),
+       );
 
   final AppointmentRepository _appointments;
   final TherapyCallRepository _calls;
   final RequestIdGuard _operationGuard = RequestIdGuard();
+  Timer? _expiryTimer;
+
+  bool _scheduleExpiry(CallSession session) {
+    _expiryTimer?.cancel();
+    final expiresAt = session.expiresAt;
+    if (expiresAt == null) return true;
+    final remaining = expiresAt.difference(DateTime.now());
+    if (remaining <= Duration.zero) return false;
+    _expiryTimer = Timer(remaining, () {
+      if (isClosed) return;
+      _operationGuard.invalidate();
+      emit(state.copyWith(isBusy: false, session: null));
+    });
+    return true;
+  }
+
+  @override
+  Future<void> close() {
+    _expiryTimer?.cancel();
+    return super.close();
+  }
 
   bool _isRequestStillActive(int requestId) =>
       !isClosed && _operationGuard.isCurrent(requestId);
@@ -92,6 +120,7 @@ class CallCubit extends Cubit<CallState> {
             : list.isEmpty
             ? null
             : list.first.id;
+        if (selected != currentSelection) _expiryTimer?.cancel();
         emit(
           state.copyWith(
             isBusy: false,
@@ -113,6 +142,7 @@ class CallCubit extends Cubit<CallState> {
   }
 
   void selectAppointment(String appointmentId) {
+    _expiryTimer?.cancel();
     _operationGuard.invalidate();
     emit(
       state.copyWith(
@@ -126,16 +156,22 @@ class CallCubit extends Cubit<CallState> {
   Future<void> createSession() async {
     final apptId = state.selectedAppointmentId;
     if (apptId == null) return;
+    _expiryTimer?.cancel();
     final requestId = _operationGuard.next();
-    emit(state.copyWith(isBusy: true));
+    emit(state.copyWith(isBusy: true, session: null));
     await CubitExceptionHandler.executeAsync(
       operation: () => _calls.createSession(appointmentId: apptId),
       onSuccess: (session) {
         if (!_isRequestStillActive(requestId)) return;
+        if (!_scheduleExpiry(session)) {
+          emit(state.copyWith(isBusy: false, session: null));
+          return;
+        }
         emit(state.copyWith(isBusy: false, session: session));
       },
       onFailure: (failure) {
         if (!_isRequestStillActive(requestId)) return;
+        _expiryTimer?.cancel();
         emit(state.copyWith(isBusy: false, errorMessage: failure.message));
       },
       logContext: 'CallCubit.createSession',
@@ -160,11 +196,22 @@ class CallCubit extends Cubit<CallState> {
       operation: () => _calls.join(callSessionId: session.id),
       onSuccess: (updated) {
         if (!_isRequestStillActive(requestId)) return;
+        if (!_scheduleExpiry(updated)) {
+          emit(state.copyWith(isBusy: false, session: null));
+          return;
+        }
         emit(state.copyWith(isBusy: false, session: updated));
       },
       onFailure: (failure) {
         if (!_isRequestStillActive(requestId)) return;
-        emit(state.copyWith(isBusy: false, errorMessage: failure.message));
+        _expiryTimer?.cancel();
+        emit(
+          state.copyWith(
+            isBusy: false,
+            session: null,
+            errorMessage: failure.message,
+          ),
+        );
       },
       logContext: 'CallCubit.join',
       isAlive: () => !isClosed,

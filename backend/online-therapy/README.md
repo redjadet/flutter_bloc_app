@@ -57,9 +57,11 @@ validation call also rejects an expired grant or an ended appointment.
 Repeated requests reuse the participant's unexpired grant. Once it expires,
 the next request replaces its ID and expiry in the same record.
 
-These endpoints prepare the server-side simulation contract. The Flutter call
-flow does not consume them yet. They do not issue provider credentials or
-control admission to a real video room.
+The connected Flutter call flow issues a grant before preparing the simulated
+session and validates it before joining. It clears the displayed session after
+a failed request or when the expiry time passes on the device clock. The server
+remains authoritative for access. These endpoints do not issue provider
+credentials or control admission to a real video room.
 
 ## Verify
 
@@ -105,8 +107,8 @@ the appointment. Set these variables for the disposable fixture.
 From `apps/mobile`, run
 `flutter test --no-pub tool/online_therapy_live_smoke_test.dart`. The checks
 cover booking, listing, cancellation, availability, two-way messaging,
-replay, outsider denial and an empty thread after rebooking. Widget tests
-cover rendering and the account transitions separately.
+replay, participant video grants, outsider denial and access after cancellation
+and rebooking. Widget tests cover rendering and account transitions separately.
 
 Build the container from this directory with
 `docker build -t online-therapy-demo .`. The service starts as the Node image's
