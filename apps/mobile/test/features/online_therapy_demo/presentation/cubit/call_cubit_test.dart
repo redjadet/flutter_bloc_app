@@ -6,6 +6,8 @@ import 'package:flutter_bloc_app/features/online_therapy_demo/domain/therapy_cal
 import 'package:flutter_bloc_app/features/online_therapy_demo/presentation/cubit/call_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../test_helpers.dart' show FakeTimerService;
+
 void main() {
   final sampleAppointment = Appointment(
     id: 'appt-1',
@@ -168,13 +170,14 @@ void main() {
     });
 
     test('expiry clears the session and ignores a late join', () async {
+      final timer = FakeTimerService();
       final expiringSession = CallSession(
         id: 'session-1',
         appointmentId: 'appt-1',
         roomId: '',
         provider: CallProvider.simulated,
         joinStatus: CallJoinStatus.preparing,
-        expiresAt: DateTime.now().add(const Duration(milliseconds: 50)),
+        expiresAt: DateTime.now().add(const Duration(seconds: 10)),
       );
       final calls = _DelayedCallRepository(createResult: expiringSession);
       final cubit = CallCubit(
@@ -182,6 +185,7 @@ void main() {
           listResult: [sampleAppointment],
         ),
         calls: calls,
+        timerService: timer,
       );
       addTearDown(cubit.close);
       await cubit.refresh();
@@ -189,12 +193,46 @@ void main() {
       cubit.toggleMicrophonePermission(granted: true);
       await cubit.createSession();
       final pendingJoin = cubit.join();
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      timer.elapse(const Duration(seconds: 11));
       expect(cubit.state.session, isNull);
       expect(cubit.state.isBusy, isFalse);
       calls.completeJoin(joinedSession);
       await pendingJoin;
       expect(cubit.state.session, isNull);
+    });
+
+    test('selecting another appointment cancels the previous expiry', () async {
+      final timer = FakeTimerService();
+      final expiringSession = CallSession(
+        id: 'session-1',
+        appointmentId: 'appt-1',
+        roomId: '',
+        provider: CallProvider.simulated,
+        joinStatus: CallJoinStatus.preparing,
+        expiresAt: DateTime.now().add(const Duration(seconds: 10)),
+      );
+      final cubit = CallCubit(
+        appointments: _FakeAppointmentRepository(
+          listResult: [sampleAppointment, secondAppointment],
+        ),
+        calls: _FakeCallRepository(createResult: expiringSession),
+        timerService: timer,
+      );
+      addTearDown(cubit.close);
+      final states = <CallState>[];
+      final subscription = cubit.stream.listen(states.add);
+      addTearDown(subscription.cancel);
+      await cubit.refresh();
+      await cubit.createSession();
+      cubit.selectAppointment(secondAppointment.id);
+      await Future<void>.delayed(Duration.zero);
+      states.clear();
+      timer.elapse(const Duration(seconds: 11));
+      await Future<void>.delayed(Duration.zero);
+      expect(states, isEmpty);
+      expect(cubit.state.selectedAppointmentId, secondAppointment.id);
+      expect(cubit.state.session, isNull);
+      expect(cubit.state.isBusy, isFalse);
     });
 
     test('refresh surfaces repository failure', () async {

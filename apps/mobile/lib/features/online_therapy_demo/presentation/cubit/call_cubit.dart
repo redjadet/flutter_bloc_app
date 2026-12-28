@@ -1,5 +1,4 @@
-import 'dart:async';
-
+import 'package:core/core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_bloc_app/app/utils/cubit_async_operations.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/appointment_repository.dart';
@@ -59,7 +58,9 @@ class CallCubit extends Cubit<CallState> {
     required this._calls,
     List<Appointment> initialAppointments = const <Appointment>[],
     String? initialAppointmentId,
-  }) : super(
+    TimerService? timerService,
+  }) : _timerService = timerService ?? DefaultTimerService(),
+       super(
          CallState(
            isBusy: false,
            cameraPermissionGranted: false,
@@ -71,16 +72,17 @@ class CallCubit extends Cubit<CallState> {
 
   final AppointmentRepository _appointments;
   final TherapyCallRepository _calls;
+  final TimerService _timerService;
   final RequestIdGuard _operationGuard = RequestIdGuard();
-  Timer? _expiryTimer;
+  TimerDisposable? _expiryHandle;
 
   bool _scheduleExpiry(CallSession session) {
-    _expiryTimer?.cancel();
+    _expiryHandle?.dispose();
     final expiresAt = session.expiresAt;
     if (expiresAt == null) return true;
     final remaining = expiresAt.difference(DateTime.now());
     if (remaining <= Duration.zero) return false;
-    _expiryTimer = Timer(remaining, () {
+    _expiryHandle = _timerService.runOnce(remaining, () {
       if (isClosed) return;
       _operationGuard.invalidate();
       emit(state.copyWith(isBusy: false, session: null));
@@ -90,7 +92,7 @@ class CallCubit extends Cubit<CallState> {
 
   @override
   Future<void> close() {
-    _expiryTimer?.cancel();
+    _expiryHandle?.dispose();
     return super.close();
   }
 
@@ -120,7 +122,7 @@ class CallCubit extends Cubit<CallState> {
             : list.isEmpty
             ? null
             : list.first.id;
-        if (selected != currentSelection) _expiryTimer?.cancel();
+        if (selected != currentSelection) _expiryHandle?.dispose();
         emit(
           state.copyWith(
             isBusy: false,
@@ -142,7 +144,7 @@ class CallCubit extends Cubit<CallState> {
   }
 
   void selectAppointment(String appointmentId) {
-    _expiryTimer?.cancel();
+    _expiryHandle?.dispose();
     _operationGuard.invalidate();
     emit(
       state.copyWith(
@@ -156,7 +158,7 @@ class CallCubit extends Cubit<CallState> {
   Future<void> createSession() async {
     final apptId = state.selectedAppointmentId;
     if (apptId == null) return;
-    _expiryTimer?.cancel();
+    _expiryHandle?.dispose();
     final requestId = _operationGuard.next();
     emit(state.copyWith(isBusy: true, session: null));
     await CubitExceptionHandler.executeAsync(
@@ -171,7 +173,7 @@ class CallCubit extends Cubit<CallState> {
       },
       onFailure: (failure) {
         if (!_isRequestStillActive(requestId)) return;
-        _expiryTimer?.cancel();
+        _expiryHandle?.dispose();
         emit(state.copyWith(isBusy: false, errorMessage: failure.message));
       },
       logContext: 'CallCubit.createSession',
@@ -204,7 +206,7 @@ class CallCubit extends Cubit<CallState> {
       },
       onFailure: (failure) {
         if (!_isRequestStillActive(requestId)) return;
-        _expiryTimer?.cancel();
+        _expiryHandle?.dispose();
         emit(
           state.copyWith(
             isBusy: false,
