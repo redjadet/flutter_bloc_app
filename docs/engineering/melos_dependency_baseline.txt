@@ -1,5 +1,5 @@
-Dart SDK 3.14.2
-Flutter SDK 3.50.2
+Dart SDK 3.14.4
+Flutter SDK 3.50.4
 flutter_bloc_app 1.0.0+20
 
 dependencies:
