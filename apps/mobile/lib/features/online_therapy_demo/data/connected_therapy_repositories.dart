@@ -119,6 +119,7 @@ class ConnectedTherapyAppointmentRepository implements AppointmentRepository {
 
   Future<Appointment> _book(String slotId, String key) async {
     _assertBoundIdentity(_boundUserId, _api.userId);
+    // Either the write or the receipt reload can fail after the server commits.
     final requestId = _requestIds.putIfAbsent(key, newRequestId);
     final Object? posted;
     try {

@@ -4,6 +4,8 @@ Start with **case 1**: a late remote response must not overwrite newer local sta
 Follow its design decision to the named regression and the recorded verification.
 The other cases cover Flutter boundaries and native interop. Use the
 [30-minute interview showcase](interview_showcase.md) for the full walkthrough.
+For full-stack mobile work, see the [Online Therapy verification](online_therapy_demo/engineering_walkthrough.md#verification)
+for the HTTP, database, device, and container evidence.
 
 ## Contribution and AI assistance
 
@@ -282,7 +284,7 @@ activity (seed-once), deterministic **simulated** WS-shaped client with visible
 demo labels, design-system status cards from a stub fixture, and composition of
 shared `FcmMessagingService` without interactive push UI in P0. Cubit stays
 (see [Cubit ↔ Riverpod JD mapping](architecture/cubit_riverpod_jd_mapping.md)).
-ADR-0005 Archive swap: retire `weather_demo` — 
+ADR-0005 Archive swap: retire `weather_demo`.
 [`2026-11-06_carrier_line_demo_archive_swap.md`](changes/2026-11-06_carrier_line_demo_archive_swap.md).
 
 **Honesty:** Not production calling, SMS, eSIM provisioning, porting, billing,

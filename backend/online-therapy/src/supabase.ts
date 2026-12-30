@@ -204,6 +204,7 @@ export class SupabaseGateway {
     const header = requireSessionHeader(sessionHeader);
     const settings = this.requireSettings();
 
+    // Forward the caller's session so PostgreSQL can enforce role and ownership.
     const response = await upstreamFetch(
       `${originBase(settings.supabaseOrigin)}/rest/v1/rpc/${name}`,
       {

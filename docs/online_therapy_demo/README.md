@@ -1,14 +1,12 @@
 # Online Therapy Demo
 
-The Online Therapy Demo has a deterministic interview walkthrough and an
-opt-in booking screen backed by NestJS and Supabase. Both use synthetic data.
-The connected screen lists therapists, shows available slots, and books,
-lists and cancels appointments, and lets participants exchange messages on
-active appointments. Both flows include a simulated call demo.
+The Online Therapy Demo has a deterministic walkthrough and an opt-in
+connected flow backed by NestJS and Supabase. Both use synthetic data.
+The connected flow covers booking, cancellation, participant messaging
+and therapist verification. Calls are simulated.
 
-This is a demo, not a compliance claim. It is built to show product thinking,
-mobile UX, clean architecture, failure handling, and the path to a real
-backend/video provider.
+Start with the [engineering walkthrough](engineering_walkthrough.md) to follow
+a booking through Flutter, the API, and PostgreSQL, then inspect the validation.
 
 ## How to open
 
@@ -77,7 +75,7 @@ Use `normal` mode before the main walkthrough. Use `slow`, `offline`,
 - **Controls access**: each role hub links back to Controls so failure modes are
   discoverable during a live walkthrough.
 
-## Architecture (Clean + swappable backend)
+## Simulation architecture
 
 | Layer | Path | Responsibility |
 | --- | --- | --- |
@@ -172,7 +170,7 @@ provides the PostgreSQL contract for connected mode. The original walkthrough
 runs against its deterministic fake API.
 
 Use synthetic data only. A trusted fixture provisions members and slots.
-The caller's identity comes from `auth.uid()`. The four functions below
+The caller's identity comes from `auth.uid()`. The RPCs below
 require the `authenticated` role and a private membership. Clients have
 no direct table access.
 
@@ -240,12 +238,10 @@ For local iteration where coverage is not needed:
 CHECKLIST_RUN_COVERAGE=0 ./bin/checklist
 ```
 
-## Connected roadmap
+## Deployment scope
 
-The connected mobile screen covers booking, therapist verification, the
-administrator audit feed, participant messaging and simulated call access.
-The booking, messaging and simulated call paths passed the
-[local live checks](../../backend/online-therapy/README.md#test-with-a-real-local-auth-session).
-Before a hosted rollout, repeat the checks on the staging gateway, verify a
-signed device build, set audit retention, and record rollback and monitoring
-steps.
+The connected flow was verified against an isolated stack, including a signed
+physical iPhone over HTTPS. A hosted rollout would need its own gateway,
+audit retention, monitoring and rollback procedures. See the
+[verification record](engineering_walkthrough.md#verification) for the
+commits, scenarios, and test environment.

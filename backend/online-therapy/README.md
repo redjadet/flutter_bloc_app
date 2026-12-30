@@ -4,6 +4,8 @@ NestJS accepts the user's Supabase session, validates it with Auth and calls
 PostgREST as that same user. The database enforces roles, ownership, replay and
 slot uniqueness. Refer to the [HTTP contract](openapi.yaml) and
 [Flutter walkthrough](../../docs/online_therapy_demo/README.md#connected-booking).
+The [engineering walkthrough](../../docs/online_therapy_demo/engineering_walkthrough.md)
+traces a booking across these boundaries.
 
 ## Run locally
 
@@ -31,6 +33,13 @@ Keep sign-in details out of source control and captures.
 The migration and seed target a disposable environment. Use synthetic data
 throughout the app. The audit response includes event types and record IDs.
 It excludes cancellation reasons and contact data.
+
+After starting the API, check that the listener is reachable and rejects
+anonymous requests. The command should return HTTP `401`.
+
+```bash
+curl --silent --show-error --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:3001/me
+```
 
 ## Appointment messages
 
