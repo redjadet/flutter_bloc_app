@@ -1,3 +1,4 @@
+import 'package:flutter_bloc_app/features/online_therapy_demo/data/connected_therapy_api.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/appointment_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/audit_repository.dart';
 import 'package:flutter_bloc_app/features/online_therapy_demo/domain/domain.dart';
@@ -23,6 +24,21 @@ void main() {
       expect(cubit.state.errorMessage, isNotNull);
     },
   );
+
+  test('ClientBookingCubit handles a disconnected therapy backend', () async {
+    final cubit = ClientBookingCubit(
+      therapists: _ThrowingTherapistRepository(
+        const ConnectedTherapyFailure('upstream_unavailable'),
+      ),
+      appointments: _NoopAppointmentRepository(),
+    );
+    addTearDown(cubit.close);
+
+    await cubit.refresh();
+
+    expect(cubit.state.isBusy, isFalse);
+    expect(cubit.state.errorMessage, contains('upstream_unavailable'));
+  });
 
   test(
     'ClientBookingCubit.createAppointmentFromSlot returns false on failure',
@@ -64,6 +80,10 @@ void main() {
 }
 
 class _ThrowingTherapistRepository implements TherapistRepository {
+  _ThrowingTherapistRepository([this.failure]);
+
+  final Object? failure;
+
   @override
   Future<TherapistProfile> getTherapist({required String therapistId}) {
     throw UnimplementedError();
@@ -83,7 +103,7 @@ class _ThrowingTherapistRepository implements TherapistRepository {
     String? specialty,
     String? language,
   }) async {
-    throw StateError('boom');
+    throw failure ?? StateError('boom');
   }
 }
 
