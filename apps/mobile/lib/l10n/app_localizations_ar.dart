@@ -10,6 +10,95 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get onlineTherapyAdminVerified => 'موثّق';
+
+  @override
+  String get onlineTherapyAdminUnverified => 'غير موثّق';
+
+  @override
+  String get onlineTherapyAdminVerify => 'توثيق';
+
+  @override
+  String get onlineTherapyAdminRevoke => 'إلغاء التوثيق';
+
+  @override
+  String get onlineTherapyAdminNoCandidates => 'لا يوجد معالجون للمراجعة';
+
+  @override
+  String get onlineTherapyAdminNoEvents => 'لا توجد أحداث تدقيق بعد';
+
+  @override
+  String get onlineTherapyAdminDenied => 'يلزم وصول المسؤول';
+
+  @override
+  String get onlineTherapyAdminLoadFailed => 'تعذر تحميل عرض المسؤول أو تحديثه';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCreated => 'تم حجز الموعد';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCancelled => 'تم إلغاء الموعد';
+
+  @override
+  String get onlineTherapyAdminAuditVerificationChanged =>
+      'تم تغيير توثيق المعالج';
+
+  @override
+  String get onlineTherapyConnectedTitle => 'عرض تجريبي للحجز المتصل';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'يتطلب الحجز المتصل خادمًا تجريبيًا مُهيأً وتسجيل الدخول إلى Supabase';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'تعذّر تحميل الحجوزات أو تحديثها. حاول مرة أخرى';
+
+  @override
+  String get onlineTherapyConnectedDate => 'تاريخ التوفر (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots =>
+      'لا توجد أوقات متاحة لهذا التاريخ';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments => 'لا توجد مواعيد بعد';
+
+  @override
+  String get onlineTherapyConnectedMessages => 'الرسائل';
+
+  @override
+  String get onlineTherapyConnectedMessagesEmpty => 'لا توجد رسائل بعد.';
+
+  @override
+  String get onlineTherapyConnectedMessagesUnavailable =>
+      'رسائل هذا الموعد غير متاحة.';
+
+  @override
+  String get onlineTherapyConnectedMessagesLoadFailed =>
+      'تعذّر تحميل الرسائل. حاول مرة أخرى.';
+
+  @override
+  String get onlineTherapyConnectedMessageSendFailed =>
+      'تعذّر تأكيد إرسال الرسالة. حاول مرة أخرى.';
+
+  @override
+  String get onlineTherapyConnectedMessageRejected =>
+      'تعذّر إرسال الرسالة. تحقّق من النص وحاول مرة أخرى.';
+
+  @override
+  String get onlineTherapyConnectedMessageInput => 'اكتب رسالة';
+
+  @override
+  String get onlineTherapyConnectedMessageOwn => 'أنت';
+
+  @override
+  String get onlineTherapyConnectedMessageDiscard => 'تجاهل المسودة';
+
+  @override
+  String get onlineTherapyConnectedMessageSent => 'تم إرسال الرسالة.';
+
+  @override
   String get autoLabel => 'آلي';
 
   @override

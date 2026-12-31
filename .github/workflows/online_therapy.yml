@@ -1,0 +1,51 @@
+name: online_therapy
+
+on:
+  pull_request:
+    paths:
+      - backend/online-therapy/**
+      - supabase/migrations/*_online_therapy_*.sql
+      - supabase/tests/online_therapy_booking.test.cjs
+      - .github/workflows/online_therapy.yml
+  push:
+    branches:
+      - main
+    paths:
+      - backend/online-therapy/**
+      - supabase/migrations/*_online_therapy_*.sql
+      - supabase/tests/online_therapy_booking.test.cjs
+      - .github/workflows/online_therapy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/online-therapy/package-lock.json
+      - name: Install and test
+        working-directory: backend/online-therapy
+        run: |
+          npm ci --ignore-scripts
+          npm test
+      - name: PostgreSQL booking test
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d)"
+          trap 'if [ -f "$scratch/data/postmaster.pid" ] && [ -x "$scratch/node_modules/@embedded-postgres/linux-x64/native/bin/pg_ctl" ]; then "$scratch/node_modules/@embedded-postgres/linux-x64/native/bin/pg_ctl" -D "$scratch/data" -m fast -w stop >/dev/null 2>&1 || true; fi; if [ -n "${scratch:-}" ] && [ -d "$scratch" ]; then rm -rf -- "$scratch"; fi' EXIT
+          npm install --prefix "$scratch" --ignore-scripts --no-save --registry=https://registry.npmjs.org --no-package-lock --no-fund --no-audit @embedded-postgres/linux-x64@17.12.0-beta.19 pg@8.23.1
+          # Restore bundled library symlinks skipped by --ignore-scripts.
+          node "$scratch/node_modules/@embedded-postgres/linux-x64/scripts/hydrate-symlinks.js"
+          export PATH="$scratch/node_modules/@embedded-postgres/linux-x64/native/bin:$PATH"
+          initdb -D "$scratch/data" -U postgres --locale=C -E UTF8 --auth-local=trust --auth-host=reject --no-instructions
+          pg_ctl -D "$scratch/data" -l "$scratch/postgres.log" -o "-p 54789 -k $scratch -c listen_addresses=''" -w start
+          THERAPY_TEST_SOCKET="$scratch" NODE_PATH="$scratch/node_modules" node supabase/tests/online_therapy_booking.test.cjs

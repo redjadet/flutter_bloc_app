@@ -10,6 +10,95 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get onlineTherapyAdminVerified => 'Doğrulandı';
+
+  @override
+  String get onlineTherapyAdminUnverified => 'Doğrulanmadı';
+
+  @override
+  String get onlineTherapyAdminVerify => 'Doğrula';
+
+  @override
+  String get onlineTherapyAdminRevoke => 'Doğrulamayı kaldır';
+
+  @override
+  String get onlineTherapyAdminNoCandidates => 'İncelenecek terapist yok';
+
+  @override
+  String get onlineTherapyAdminNoEvents => 'Henüz işlem kaydı yok';
+
+  @override
+  String get onlineTherapyAdminDenied => 'Yönetici yetkisi gerekli';
+
+  @override
+  String get onlineTherapyAdminLoadFailed =>
+      'Yönetici görünümü yüklenemedi veya güncellenemedi';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCreated => 'Randevu oluşturuldu';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCancelled => 'Randevu iptal edildi';
+
+  @override
+  String get onlineTherapyAdminAuditVerificationChanged =>
+      'Terapist doğrulaması değişti';
+
+  @override
+  String get onlineTherapyConnectedTitle => 'Bağlı randevu demosu';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'Bağlı randevu için yapılandırılmış bir demo arka ucu ve Supabase girişi gerekir';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'Randevular yüklenemedi veya güncellenemedi. Tekrar deneyin';
+
+  @override
+  String get onlineTherapyConnectedDate => 'Müsaitlik tarihi (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots => 'Bu tarih için müsait saat yok';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments => 'Henüz randevu yok';
+
+  @override
+  String get onlineTherapyConnectedMessages => 'Mesajlar';
+
+  @override
+  String get onlineTherapyConnectedMessagesEmpty => 'Henüz mesaj yok.';
+
+  @override
+  String get onlineTherapyConnectedMessagesUnavailable =>
+      'Bu randevunun mesajlarına erişilemiyor.';
+
+  @override
+  String get onlineTherapyConnectedMessagesLoadFailed =>
+      'Mesajlar yüklenemedi. Tekrar deneyin.';
+
+  @override
+  String get onlineTherapyConnectedMessageSendFailed =>
+      'Mesajın gönderildiği doğrulanamadı. Tekrar deneyin.';
+
+  @override
+  String get onlineTherapyConnectedMessageRejected =>
+      'Mesaj gönderilemedi. Metni kontrol edip tekrar deneyin.';
+
+  @override
+  String get onlineTherapyConnectedMessageInput => 'Mesaj yazın';
+
+  @override
+  String get onlineTherapyConnectedMessageOwn => 'Siz';
+
+  @override
+  String get onlineTherapyConnectedMessageDiscard => 'Taslağı sil';
+
+  @override
+  String get onlineTherapyConnectedMessageSent => 'Mesaj gönderildi.';
+
+  @override
   String get autoLabel => 'Otomatik';
 
   @override
@@ -938,7 +1027,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onlineTherapyDemoNavMyAppointments => 'My appointments';
 
   @override
-  String get onlineTherapyDemoNavAppointments => 'Appointments';
+  String get onlineTherapyDemoNavAppointments => 'Randevular';
 
   @override
   String get onlineTherapyDemoNavMessaging => 'Messaging';
@@ -955,10 +1044,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onlineTherapyDemoNavTherapistVerification =>
-      'Therapist verification';
+      'Terapist doğrulaması';
 
   @override
-  String get onlineTherapyDemoNavAuditFeed => 'Audit feed';
+  String get onlineTherapyDemoNavAuditFeed => 'İşlem geçmişi';
 
   @override
   String get deleteButtonLabel => 'Sil';

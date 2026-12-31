@@ -1,12 +1,12 @@
 # Online Therapy Demo
 
-In-app demo surface for an online therapy product brief. It proves the core
-client, therapist, and admin flows in a 5-10 minute walkthrough using a
-deterministic fake backend.
+The Online Therapy Demo has a deterministic walkthrough and an opt-in
+connected flow backed by NestJS and Supabase. Both use synthetic data.
+The connected flow covers booking, cancellation, participant messaging
+and therapist verification. Calls are simulated.
 
-This is a demo, not a compliance claim. It is built to show product thinking,
-mobile UX, clean architecture, failure handling, and the path to a real
-backend/video provider.
+Start with the [engineering walkthrough](engineering_walkthrough.md) to follow
+a booking through Flutter, the API, and PostgreSQL, then inspect the validation.
 
 ## How to open
 
@@ -75,7 +75,7 @@ Use `normal` mode before the main walkthrough. Use `slow`, `offline`,
 - **Controls access**: each role hub links back to Controls so failure modes are
   discoverable during a live walkthrough.
 
-## Architecture (Clean + swappable backend)
+## Simulation architecture
 
 | Layer | Path | Responsibility |
 | --- | --- | --- |
@@ -119,6 +119,101 @@ Real provider integration, such as Jitsi, Agora, or Twilio, is intentionally
 outside the core demo loop unless it is stable and low-noise. See
 [`video_stack_comparison.md`](video_stack_comparison.md).
 
+## Connected booking
+
+Use an isolated local Supabase stack with Auth and PostgREST. Apply the
+[booking](../../supabase/migrations/20261227120500_online_therapy_booking.sql),
+[directory](../../supabase/migrations/20261227122000_online_therapy_therapist_directory.sql),
+[admin audit](../../supabase/migrations/20261227123500_online_therapy_admin_audit.sql),
+[messaging](../../supabase/migrations/20261227221700_online_therapy_messaging.sql),
+and [video access](../../supabase/migrations/20261228010000_online_therapy_video_access.sql)
+migrations in that order. Start with a fresh local project so this demo has
+its own users and tables. Use the synthetic seed in the
+[backend setup](../../backend/online-therapy/README.md).
+
+Start NestJS on the host and run Flutter with the existing `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` defines for that stack. Set
+`--dart-define=THERAPY_API_ORIGIN=http://127.0.0.1:3001` for a desktop or
+simulator that can reach the host loopback. For a device on another host, the
+backend origin needs HTTPS. For Flutter web, configure `THERAPY_WEB_ORIGIN`
+with the exact web app origin. Flutter verifies its account with the existing
+Supabase sign-in page and sends the account's session to NestJS.
+
+Open **Connected booking demo** from the demo landing screen. Sign in as a
+synthetic client, choose the therapist, select the seeded date in UTC, then
+book and cancel a time. The date selector groups slots by UTC day and shows
+the appointment time in the device's local time zone. Switch to the therapist
+account to check the appointment list for that role.
+
+On an active appointment, select **Messages** from either participant account.
+The thread opens with the latest 50 messages. Refresh to see new replies.
+An unconfirmed send can be retried with its original key. The server closes
+the thread when the appointment is cancelled. A new booking creates a new
+thread. The signed-in account owns the open thread and its draft.
+
+Select the call icon on a confirmed appointment to open the simulated call.
+Creating a session requests an account-bound grant. Joining validates that
+grant against the server. Cancellation, expiry, or loss of access rejects the
+request. The camera and microphone controls simulate permission choices.
+
+Sign in with the synthetic administrator to see **Appointments**,
+**Therapist verification**, and **Audit feed** in the connected screen.
+Verify or revoke a therapist in the verification tab. The page refreshes the
+server state and audit history after the request. The audit feed shows the
+event type, its local time and the therapist when available. If the server
+denies administrator access, the page clears the data and removes the tabs.
+
+## Booking database
+
+The [booking migration](../../supabase/migrations/20261227120500_online_therapy_booking.sql)
+provides the PostgreSQL contract for connected mode. The original walkthrough
+runs against its deterministic fake API.
+
+Use synthetic data only. A trusted fixture provisions members and slots.
+The caller's identity comes from `auth.uid()`. The RPCs below
+require the `authenticated` role and a private membership. Clients have
+no direct table access.
+
+| RPC | Behavior |
+| --- | --- |
+| `therapy_availability(therapist, day)` | Lists free future slots for a verified therapist on a UTC calendar day. |
+| `therapy_book(slot, request)` | A client submits two UUIDs. Retrying the same request returns the original ID, including after cancellation. Reusing it for a different slot raises `request_conflict`. |
+| `therapy_appointments()` | Returns the caller's appointments according to their current role. Admins can list all demo appointments. |
+| `therapy_cancel(appointment, reason)` | The owning client, assigned therapist or an admin can cancel. The first reason is retained. A replay cannot free a later booking. |
+| `therapy_me()` and `therapy_therapists()` | Returns the caller's current demo role and the verified therapist directory. |
+| `therapy_verification_candidates()` and `therapy_set_therapist_verified(therapist, verified)` | Lists verification candidates and changes verification for an administrator. |
+| `therapy_audit()` | An administrator can see up to 100 recent booking, cancellation and verification events. |
+
+An exclusion constraint prevents overlapping slots for a therapist.
+A partial unique index allows only one active appointment per slot.
+Availability is a snapshot. Refresh it after `slot_unavailable`. Reconcile
+the returned ID against the appointment list after an ambiguous retry.
+
+### Local database test
+
+Run from the repository root with PostgreSQL 17 including `btree_gist`,
+Node.js 22 and npm. Use a **fresh, disposable cluster** for each run. The
+[test](../../supabase/tests/online_therapy_booking.test.cjs) creates roles, an Auth identity
+fixture and synthetic bookings. It uses separate Unix socket connections
+and exercises the RPCs as restricted roles. Authentication by the hosted
+Supabase service and HTTP transport require separate integration tests.
+
+```bash
+(
+  set -eu
+  scratch="$(mktemp -d /tmp/therapy-test.XXXXXXXX)"
+  npm install --prefix "$scratch" --no-save --no-package-lock --ignore-scripts pg@8.23.1
+  initdb --locale=C -E UTF8 --auth-local=trust --auth-host=reject -U postgres -D "$scratch/db"
+  pg_ctl -D "$scratch/db" -l "$scratch/server.log" -o "-c listen_addresses='' -k $scratch -p 54789" -w start
+  trap 'pg_ctl -D "$scratch/db" -m fast -w stop' EXIT
+  NODE_PATH="$scratch/node_modules" THERAPY_TEST_SOCKET="$scratch" \
+    node --test supabase/tests/online_therapy_booking.test.cjs
+)
+```
+
+The server stops on exit. The temporary directory retains the test data
+and server log for inspection.
+
 ## Validation
 
 For online therapy changes, run the focused suite first:
@@ -143,14 +238,10 @@ For local iteration where coverage is not needed:
 CHECKLIST_RUN_COVERAGE=0 ./bin/checklist
 ```
 
-## Production roadmap
+## Deployment scope
 
-Replace the fake backend behind the existing repository interfaces:
-
-1. Add authenticated API clients for auth, therapists, appointments, messaging,
-   calls, admin verification, and audit events.
-2. Move RBAC and audit enforcement server-side.
-3. Add secure storage for session/token material.
-4. Add backend-minted video room/session tokens tied to appointment IDs.
-5. Add production observability: structured logs, audit retention, call-quality
-   metrics, and incident runbooks.
+The connected flow was verified against an isolated stack, including a signed
+physical iPhone over HTTPS. A hosted rollout would need its own gateway,
+audit retention, monitoring and rollback procedures. See the
+[verification record](engineering_walkthrough.md#verification) for the
+commits, scenarios, and test environment.

@@ -21,6 +21,20 @@ void main() {
       expect(plain.appError, isA<UnknownError>());
     });
 
+    test('message extraction handles missing or inaccessible getters', () {
+      final missing = CubitExceptionHandler.toFailure(_MissingMessage(), null);
+      expect(missing.message, 'missing message fallback');
+
+      final unavailable = CubitExceptionHandler.toFailure(
+        _ThrowingMessage(),
+        null,
+      );
+      expect(unavailable.message, 'throwing message fallback');
+
+      final present = CubitExceptionHandler.toFailure(_WithMessage(), null);
+      expect(present.message, 'existing message');
+    });
+
     test('onFailure short-circuits onError and onAppError', () async {
       var onFailureCalls = 0;
       var onErrorCalls = 0;
@@ -148,4 +162,23 @@ void main() {
       );
     });
   });
+}
+
+class _MissingMessage implements Exception {
+  @override
+  String toString() => 'missing message fallback';
+}
+
+class _ThrowingMessage implements Exception {
+  String get message => throw StateError('message unavailable');
+
+  @override
+  String toString() => 'throwing message fallback';
+}
+
+class _WithMessage implements Exception {
+  String get message => 'existing message';
+
+  @override
+  String toString() => 'existing fallback';
 }

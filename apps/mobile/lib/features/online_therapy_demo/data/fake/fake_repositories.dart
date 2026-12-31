@@ -63,6 +63,7 @@ class FakeAppointmentRepository implements AppointmentRepository {
     required String therapistId,
     required DateTime startAt,
     required DateTime endAt,
+    String? slotId,
   }) => _api.createAppointment(
     therapistId: therapistId,
     startAt: startAt,

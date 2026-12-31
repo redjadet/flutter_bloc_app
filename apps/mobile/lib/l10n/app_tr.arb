@@ -1,4 +1,31 @@
 {
+  "onlineTherapyAdminVerified": "Doğrulandı",
+  "onlineTherapyAdminUnverified": "Doğrulanmadı",
+  "onlineTherapyAdminVerify": "Doğrula",
+  "onlineTherapyAdminRevoke": "Doğrulamayı kaldır",
+  "onlineTherapyAdminNoCandidates": "İncelenecek terapist yok",
+  "onlineTherapyAdminNoEvents": "Henüz işlem kaydı yok",
+  "onlineTherapyAdminDenied": "Yönetici yetkisi gerekli",
+  "onlineTherapyAdminLoadFailed": "Yönetici görünümü yüklenemedi veya güncellenemedi",
+  "onlineTherapyAdminAuditBookingCreated": "Randevu oluşturuldu",
+  "onlineTherapyAdminAuditBookingCancelled": "Randevu iptal edildi",
+  "onlineTherapyAdminAuditVerificationChanged": "Terapist doğrulaması değişti",
+  "onlineTherapyConnectedTitle": "Bağlı randevu demosu",
+  "onlineTherapyConnectedUnavailable": "Bağlı randevu için yapılandırılmış bir demo arka ucu ve Supabase girişi gerekir",
+  "onlineTherapyConnectedLoadFailed": "Randevular yüklenemedi veya güncellenemedi. Tekrar deneyin",
+  "onlineTherapyConnectedDate": "Müsaitlik tarihi (UTC)",
+  "onlineTherapyConnectedNoSlots": "Bu tarih için müsait saat yok",
+  "onlineTherapyConnectedNoAppointments": "Henüz randevu yok",
+  "onlineTherapyConnectedMessages": "Mesajlar",
+  "onlineTherapyConnectedMessagesEmpty": "Henüz mesaj yok.",
+  "onlineTherapyConnectedMessagesUnavailable": "Bu randevunun mesajlarına erişilemiyor.",
+  "onlineTherapyConnectedMessagesLoadFailed": "Mesajlar yüklenemedi. Tekrar deneyin.",
+  "onlineTherapyConnectedMessageSendFailed": "Mesajın gönderildiği doğrulanamadı. Tekrar deneyin.",
+  "onlineTherapyConnectedMessageRejected": "Mesaj gönderilemedi. Metni kontrol edip tekrar deneyin.",
+  "onlineTherapyConnectedMessageInput": "Mesaj yazın",
+  "onlineTherapyConnectedMessageOwn": "Siz",
+  "onlineTherapyConnectedMessageDiscard": "Taslağı sil",
+  "onlineTherapyConnectedMessageSent": "Mesaj gönderildi.",
   "@@locale": "tr",
   "autoLabel": "Otomatik",
   "pausedLabel": "Duraklatıldı",
@@ -713,7 +740,7 @@
   "@onlineTherapyDemoNavMyAppointments": {
     "description": "Navigation label for appointments list in online therapy demo client flow"
   },
-  "onlineTherapyDemoNavAppointments": "Appointments",
+  "onlineTherapyDemoNavAppointments": "Randevular",
   "@onlineTherapyDemoNavAppointments": {
     "description": "Navigation label for appointments in online therapy demo therapist flow"
   },
@@ -733,11 +760,11 @@
   "@onlineTherapyDemoControlsNavTitle": {
     "description": "Navigation label for the controls entry on the online therapy demo landing page"
   },
-  "onlineTherapyDemoNavTherapistVerification": "Therapist verification",
+  "onlineTherapyDemoNavTherapistVerification": "Terapist doğrulaması",
   "@onlineTherapyDemoNavTherapistVerification": {
     "description": "Navigation label for therapist verification in online therapy demo admin flow"
   },
-  "onlineTherapyDemoNavAuditFeed": "Audit feed",
+  "onlineTherapyDemoNavAuditFeed": "İşlem geçmişi",
   "@onlineTherapyDemoNavAuditFeed": {
     "description": "Navigation label for audit feed in online therapy demo admin flow"
   },

@@ -167,6 +167,9 @@ class AppRoutes {
   static const onlineTherapyDemoControls = 'online-therapy-demo-controls';
   static const onlineTherapyDemoControlsPath = '/online-therapy-demo/controls';
   static const onlineTherapyDemoClient = 'online-therapy-demo-client';
+  static const onlineTherapyDemoConnected = 'online-therapy-demo-connected';
+  static const onlineTherapyDemoConnectedPath =
+      '/online-therapy-demo/connected';
   static const onlineTherapyDemoClientPath = '/online-therapy-demo/client';
   static const onlineTherapyDemoClientTherapists =
       'online-therapy-demo-client-therapists';

@@ -103,6 +103,168 @@ abstract class AppLocalizations {
     Locale('tr'),
   ];
 
+  /// No description provided for @onlineTherapyAdminVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get onlineTherapyAdminVerified;
+
+  /// No description provided for @onlineTherapyAdminUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get onlineTherapyAdminUnverified;
+
+  /// No description provided for @onlineTherapyAdminVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get onlineTherapyAdminVerify;
+
+  /// No description provided for @onlineTherapyAdminRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke verification'**
+  String get onlineTherapyAdminRevoke;
+
+  /// No description provided for @onlineTherapyAdminNoCandidates.
+  ///
+  /// In en, this message translates to:
+  /// **'No therapists to review'**
+  String get onlineTherapyAdminNoCandidates;
+
+  /// No description provided for @onlineTherapyAdminNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'No audit events yet'**
+  String get onlineTherapyAdminNoEvents;
+
+  /// No description provided for @onlineTherapyAdminDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator access is required'**
+  String get onlineTherapyAdminDenied;
+
+  /// No description provided for @onlineTherapyAdminLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or update the administrator view'**
+  String get onlineTherapyAdminLoadFailed;
+
+  /// No description provided for @onlineTherapyAdminAuditBookingCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment booked'**
+  String get onlineTherapyAdminAuditBookingCreated;
+
+  /// No description provided for @onlineTherapyAdminAuditBookingCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment cancelled'**
+  String get onlineTherapyAdminAuditBookingCancelled;
+
+  /// No description provided for @onlineTherapyAdminAuditVerificationChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Therapist verification changed'**
+  String get onlineTherapyAdminAuditVerificationChanged;
+
+  /// No description provided for @onlineTherapyConnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected booking demo'**
+  String get onlineTherapyConnectedTitle;
+
+  /// No description provided for @onlineTherapyConnectedUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected booking needs a configured demo backend and Supabase sign-in'**
+  String get onlineTherapyConnectedUnavailable;
+
+  /// No description provided for @onlineTherapyConnectedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load or update bookings. Try again'**
+  String get onlineTherapyConnectedLoadFailed;
+
+  /// No description provided for @onlineTherapyConnectedDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability date (UTC)'**
+  String get onlineTherapyConnectedDate;
+
+  /// No description provided for @onlineTherapyConnectedNoSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'No available times for this date'**
+  String get onlineTherapyConnectedNoSlots;
+
+  /// No description provided for @onlineTherapyConnectedNoAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'No appointments yet'**
+  String get onlineTherapyConnectedNoAppointments;
+
+  /// No description provided for @onlineTherapyConnectedMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get onlineTherapyConnectedMessages;
+
+  /// No description provided for @onlineTherapyConnectedMessagesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet.'**
+  String get onlineTherapyConnectedMessagesEmpty;
+
+  /// No description provided for @onlineTherapyConnectedMessagesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages for this appointment are unavailable.'**
+  String get onlineTherapyConnectedMessagesUnavailable;
+
+  /// No description provided for @onlineTherapyConnectedMessagesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load messages. Try again.'**
+  String get onlineTherapyConnectedMessagesLoadFailed;
+
+  /// No description provided for @onlineTherapyConnectedMessageSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending couldn’t be confirmed. Try again.'**
+  String get onlineTherapyConnectedMessageSendFailed;
+
+  /// No description provided for @onlineTherapyConnectedMessageRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t send the message. Check the text and try again.'**
+  String get onlineTherapyConnectedMessageRejected;
+
+  /// No description provided for @onlineTherapyConnectedMessageInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get onlineTherapyConnectedMessageInput;
+
+  /// No description provided for @onlineTherapyConnectedMessageOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get onlineTherapyConnectedMessageOwn;
+
+  /// No description provided for @onlineTherapyConnectedMessageDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard draft'**
+  String get onlineTherapyConnectedMessageDiscard;
+
+  /// No description provided for @onlineTherapyConnectedMessageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sent.'**
+  String get onlineTherapyConnectedMessageSent;
+
   /// Label for choosing automatic behaviour, such as using the system theme
   ///
   /// In en, this message translates to:

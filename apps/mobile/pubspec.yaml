@@ -151,6 +151,7 @@ dependencies:
   supabase_flutter: ^2.18.3
   utilities:
     path: ../../packages/utilities
+  uuid: ^4.6.0
   video_player: ^2.14.1
   wallet_connect_v2: ^1.0.9
   web: ^1.1.2

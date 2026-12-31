@@ -8,6 +8,11 @@ Flutter / Dart engineering portfolio for **iOS, Android, web and macOS**. The
 reference app demonstrates BLoC/Cubit, Clean Architecture, offline-first
 synchronization, native Swift/Kotlin integration, and human-reviewed AI workflows.
 
+**Full-stack mobile case study.** Online Therapy connects Flutter and Cubit to
+a NestJS API, Supabase Auth, and PostgreSQL. Trace a booking from the mobile
+screen to the database, then review how retries, concurrent requests, and
+cancellations are tested. [Online Therapy engineering walkthrough](docs/online_therapy_demo/engineering_walkthrough.md)
+
 Start with [verifiable evidence](docs/EVIDENCE.md) for design decisions, named
 regressions, recorded test runs, and proof limits.
 
@@ -27,6 +32,7 @@ flows and prerequisites are listed in the [feature catalog](docs/feature_overvie
 
 | Review | Start here |
 | --- | --- |
+| Full-stack mobile | [Online Therapy setup](docs/online_therapy_demo/README.md#connected-booking) · [REST API contract](backend/online-therapy/openapi.yaml) · [Verification](docs/online_therapy_demo/engineering_walkthrough.md#verification) |
 | Flutter state and boundaries | [Counter feature](apps/mobile/lib/features/counter/) · [Clean Architecture](docs/clean_architecture.md) · [Cubit tests](apps/mobile/test/counter_cubit_test.dart) |
 | Offline-first reliability | [Adoption guide](docs/offline_first/adoption_guide.md) · [Counter evidence](docs/EVIDENCE.md#1-offline-first-counter-local-persistence-and-queue-replay) |
 | Native iOS and Android | [Showcase guide](apps/mobile/lib/features/native_platform_showcase/README.md) · [Platform tests](apps/mobile/test/features/native_platform_showcase/) |
@@ -45,7 +51,7 @@ GitHub runs. See the scorecard for validation scope and coverage policy.
 
 [Engineering scorecard](docs/engineering/engineering_quality_scorecard.md)
 
-**Toolchain**
+### Toolchain
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.4-blue.svg)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.14.4-blue.svg)](https://dart.dev)
@@ -53,7 +59,7 @@ GitHub runs. See the scorecard for validation scope and coverage policy.
 [![Codegen](https://img.shields.io/badge/Codegen-Freezed%20%7C%20JSON-7C3AED.svg)](docs/architecture/freezed_usage_analysis.md)
 [![License](https://img.shields.io/badge/License-Custom-lightgrey.svg)](LICENSE)
 
-**Architecture and state**
+### Architecture and state
 
 [![Architecture](https://img.shields.io/badge/Architecture-Clean%20Architecture-orange.svg)](docs/clean_architecture.md)
 [![ADRs](https://img.shields.io/badge/ADRs-Accepted%20Decisions-475569.svg)](docs/adr/README.md)
@@ -61,19 +67,19 @@ GitHub runs. See the scorecard for validation scope and coverage policy.
 [![DI](https://img.shields.io/badge/DI-get__it-8E44AD.svg)](https://pub.dev/packages/get_it)
 [![Routing](https://img.shields.io/badge/Routing-GoRouter-00ADD8.svg)](https://pub.dev/packages/go_router)
 
-**Data and sync**
+### Data and sync
 
 [![Offline First](https://img.shields.io/badge/Data-Offline--First-16A34A.svg)](docs/offline_first/adoption_guide.md)
 [![Persistence](https://img.shields.io/badge/Persistence-Hive-FFB300.svg)](docs/offline_first/hive_schema_migrations.md)
 [![Networking](https://img.shields.io/badge/Networking-Dio%20%7C%20Retrofit-0EA5E9.svg)](docs/reliability_error_handling_performance.md)
 
-**UI and localization**
+### UI and localization
 
 [![Design System](https://img.shields.io/badge/Design-Material%203%20%7C%20Mix-6200EE.svg)](docs/design_system.md)
 [![Localization](https://img.shields.io/badge/Localization-6%20locales-009688.svg)](docs/engineering/localization.md)
 [![RTL](https://img.shields.io/badge/i18n-RTL%20%28ar%29-0D9488.svg)](docs/engineering/localization.md)
 
-**Integrations**
+### Integrations
 
 [![Firebase](https://img.shields.io/badge/Backend-Firebase-FFCA28.svg)](docs/integrations/firebase_setup.md)
 [![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E.svg)](supabase/README.md)
@@ -82,7 +88,7 @@ GitHub runs. See the scorecard for validation scope and coverage policy.
 [![AI](https://img.shields.io/badge/AI-GenUI%20%7C%20chat-8B5CF6.svg)](docs/integrations/ai_integration.md)
 [![Deep links](https://img.shields.io/badge/Deep%20links-app__links-0F766E.svg)](docs/universal_links/README.md)
 
-**Quality and delivery**
+### Quality and delivery
 
 [![CI](https://github.com/redjadet/flutter_bloc_app/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/redjadet/flutter_bloc_app/actions/workflows/ci.yml)
 [![Deploy web](https://github.com/redjadet/flutter_bloc_app/actions/workflows/deploy_web.yml/badge.svg?branch=main)](https://github.com/redjadet/flutter_bloc_app/actions/workflows/deploy_web.yml)
@@ -94,7 +100,7 @@ GitHub runs. See the scorecard for validation scope and coverage policy.
 [![Custom lint](https://img.shields.io/badge/Lint-analysis__server__plugin%20%7C%20mix__lint-64748B.svg)](docs/CODE_QUALITY.md)
 [![Modularity](https://img.shields.io/badge/Modularity-Leak%20guards-6B7280.svg)](docs/modularity.md)
 
-**Reliability and security**
+### Reliability and security
 
 [![Reliability](https://img.shields.io/badge/Reliability-Errors%20%7C%20perf-0369A1.svg)](docs/reliability_error_handling_performance.md)
 [![Observability](https://img.shields.io/badge/Observability-Crashlytics-DC2626.svg)](docs/observability.md)
@@ -104,7 +110,7 @@ GitHub runs. See the scorecard for validation scope and coverage policy.
 [![OSV Scanner](https://github.com/redjadet/flutter_bloc_app/actions/workflows/osv-scanner-pr.yml/badge.svg)](https://github.com/redjadet/flutter_bloc_app/actions/workflows/osv-scanner-pr.yml)
 [![CodeQL](https://github.com/redjadet/flutter_bloc_app/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/redjadet/flutter_bloc_app/actions/workflows/codeql.yml)
 
-**Agent tooling and repository maintenance**
+### Agent tooling and repository maintenance
 
 Do not conflate app proof with agent tooling. App and runtime evidence is recorded
 in [EVIDENCE.md](docs/EVIDENCE.md); the harness score describes agent tooling.
@@ -116,7 +122,11 @@ in [EVIDENCE.md](docs/EVIDENCE.md); the harness score describes agent tooling.
 ## My role and AI-assisted workflow
 
 I am **İlker Sevim**. I set architecture and intent, review edge cases, and own
-acceptance; Cursor and Codex assist with implementation and verification.
+acceptance.
+For Online Therapy, I chose to extend the existing Flutter demo with a
+connected backend and prioritized booking integrity, participant permissions,
+and signed iPhone validation. AI coding agents assist with implementation
+and verification.
 [Contribution and AI assistance](docs/EVIDENCE.md#contribution-and-ai-assistance)
 explains the responsibilities and review gates.
 

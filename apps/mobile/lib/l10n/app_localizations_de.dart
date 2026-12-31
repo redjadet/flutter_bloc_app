@@ -10,6 +10,96 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get onlineTherapyAdminVerified => 'Verifiziert';
+
+  @override
+  String get onlineTherapyAdminUnverified => 'Nicht verifiziert';
+
+  @override
+  String get onlineTherapyAdminVerify => 'Verifizieren';
+
+  @override
+  String get onlineTherapyAdminRevoke => 'Verifizierung widerrufen';
+
+  @override
+  String get onlineTherapyAdminNoCandidates => 'Keine Therapeuten zur Prüfung';
+
+  @override
+  String get onlineTherapyAdminNoEvents => 'Noch keine Audit-Ereignisse';
+
+  @override
+  String get onlineTherapyAdminDenied => 'Administratorzugriff erforderlich';
+
+  @override
+  String get onlineTherapyAdminLoadFailed =>
+      'Administratoransicht konnte nicht geladen oder aktualisiert werden';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCreated => 'Termin gebucht';
+
+  @override
+  String get onlineTherapyAdminAuditBookingCancelled => 'Termin storniert';
+
+  @override
+  String get onlineTherapyAdminAuditVerificationChanged =>
+      'Therapeutenverifizierung geändert';
+
+  @override
+  String get onlineTherapyConnectedTitle => 'Demo für verbundene Buchung';
+
+  @override
+  String get onlineTherapyConnectedUnavailable =>
+      'Verbundene Buchung erfordert ein konfiguriertes Demo-Backend und eine Supabase-Anmeldung';
+
+  @override
+  String get onlineTherapyConnectedLoadFailed =>
+      'Buchungen konnten nicht geladen oder aktualisiert werden. Erneut versuchen';
+
+  @override
+  String get onlineTherapyConnectedDate => 'Verfügbarkeitsdatum (UTC)';
+
+  @override
+  String get onlineTherapyConnectedNoSlots =>
+      'Keine verfügbaren Zeiten für dieses Datum';
+
+  @override
+  String get onlineTherapyConnectedNoAppointments => 'Noch keine Termine';
+
+  @override
+  String get onlineTherapyConnectedMessages => 'Nachrichten';
+
+  @override
+  String get onlineTherapyConnectedMessagesEmpty => 'Noch keine Nachrichten.';
+
+  @override
+  String get onlineTherapyConnectedMessagesUnavailable =>
+      'Die Nachrichten für diesen Termin sind nicht verfügbar.';
+
+  @override
+  String get onlineTherapyConnectedMessagesLoadFailed =>
+      'Nachrichten konnten nicht geladen werden. Versuche es erneut.';
+
+  @override
+  String get onlineTherapyConnectedMessageSendFailed =>
+      'Der Versand konnte nicht bestätigt werden. Versuche es erneut.';
+
+  @override
+  String get onlineTherapyConnectedMessageRejected =>
+      'Die Nachricht konnte nicht gesendet werden. Prüfe den Text und versuche es erneut.';
+
+  @override
+  String get onlineTherapyConnectedMessageInput => 'Nachricht schreiben';
+
+  @override
+  String get onlineTherapyConnectedMessageOwn => 'Du';
+
+  @override
+  String get onlineTherapyConnectedMessageDiscard => 'Entwurf verwerfen';
+
+  @override
+  String get onlineTherapyConnectedMessageSent => 'Nachricht gesendet.';
+
+  @override
   String get autoLabel => 'Automatisch';
 
   @override

@@ -72,6 +72,7 @@ class _FakeAppointmentRepository implements AppointmentRepository {
     required String therapistId,
     required DateTime startAt,
     required DateTime endAt,
+    String? slotId,
   }) => throw UnimplementedError();
 
   @override
@@ -91,6 +92,7 @@ class _ThrowingAppointmentRepository implements AppointmentRepository {
     required String therapistId,
     required DateTime startAt,
     required DateTime endAt,
+    String? slotId,
   }) => throw UnimplementedError();
 
   @override

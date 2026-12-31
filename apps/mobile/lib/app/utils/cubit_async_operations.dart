@@ -110,8 +110,8 @@ class CubitExceptionHandler {
       if (message is String && message.isNotEmpty) {
         return message;
       }
-    } on Exception {
-      // message property doesn't exist or isn't accessible
+    } on Object {
+      // Dynamic access can fail when the error has no message getter.
     }
 
     return fallback;

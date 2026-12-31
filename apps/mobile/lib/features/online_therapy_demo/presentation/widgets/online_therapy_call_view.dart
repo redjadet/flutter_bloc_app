@@ -5,7 +5,9 @@ import 'package:ilkersevim_type_safe_bloc/ilkersevim_type_safe_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 class OnlineTherapyCallView extends StatelessWidget {
-  const new({super.key});
+  const new({super.key, this.showSessionId = true});
+
+  final bool showSessionId;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +112,7 @@ class OnlineTherapyCallView extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 12),
-        Text('Session: ${session?.id ?? '-'}'),
+        if (showSessionId) Text('Session: ${session?.id ?? '-'}'),
         Text('Join status: ${session?.joinStatus.name ?? '-'}'),
         if (session?.joinStatus == CallJoinStatus.failed)
           Padding(

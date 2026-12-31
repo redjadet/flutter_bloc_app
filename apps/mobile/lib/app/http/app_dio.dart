@@ -48,6 +48,10 @@ Dio createAppDio({
   return dio;
 }
 
+/// The therapy session owns its Supabase credentials, retry keys and lifetime.
+/// Sharing the Firebase client would mix authentication and retry policies.
+Dio createConnectedTherapySessionDio() => Dio();
+
 BaseOptions _createBaseOptions({required String userAgent}) {
   return BaseOptions(
     headers: <String, dynamic>{
